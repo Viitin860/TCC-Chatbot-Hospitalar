@@ -1,106 +1,166 @@
 
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
 import "./App.css";
 
 function App() {
+  // Historico de mensagens da conversa
   const [mensagens, setMensagens] = useState([
     {
-      id: 1,
+      id: crypto.randomUUID(),
       autor: "bot",
-      texto: "Olá! Sou o assistente virtual de suporte hospitalar. Como posso ajudar?"
+      texto:
+        "Olá! Sou o assistente virtual de suporte hospitalar. Como posso ajudar?"
     }
   ]);
 
+  // Texto digitado pelo usuario
   const [entrada, setEntrada] = useState("");
 
-async function enviarMensagem(evento) {
-  evento.preventDefault();
+  // Indica quando a IA esta processando uma resposta
+  const [carregando, setCarregando] = useState(false);
 
-  const texto = entrada.trim();
-  if (!texto) return;
+  // Envia a mensagem para o backend Flask
+  async function enviarMensagem(evento) {
+    evento.preventDefault();
 
-  const novaMensagem = {
-    id: crypto.randomUUID(),
-    autor: "usuario",
-    texto
-  };
+    const texto = entrada.trim();
 
-  setMensagens((anteriores) => [...anteriores, novaMensagem]);
-  setEntrada("");
+    // Evita mensagens vazias ou envios simultaneos
+    if (!texto || carregando) return;
 
-  try {
-    const resposta = await fetch("http://localhost:5000/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ mensagem: texto })
-    });
+    setCarregando(true);
 
-    const dados = await resposta.json();
+    const novaMensagem = {
+      id: crypto.randomUUID(),
+      autor: "usuario",
+      texto: texto
+    };
 
-    if (!resposta.ok) {
-      throw new Error(dados.erro || "Erro no servidor");
+    // Exibe imediatamente a mensagem do usuario
+    setMensagens((anteriores) => [
+      ...anteriores,
+      novaMensagem
+    ]);
+
+    setEntrada("");
+
+    try {
+      // Envia a mensagem para o Flask
+      const resposta = await fetch("http://localhost:5000/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          mensagem: texto
+        })
+      });
+
+      const dados = await resposta.json();
+
+      if (!resposta.ok) {
+        throw new Error(
+          dados.erro || "Erro ao consultar o servidor."
+        );
+      }
+
+      // Adiciona a resposta gerada pelo Gemini
+      setMensagens((anteriores) => [
+        ...anteriores,
+        {
+          id: crypto.randomUUID(),
+          autor: "bot",
+          texto: dados.resposta
+        }
+      ]);
+
+    } catch (erro) {
+      console.error("Erro ao enviar mensagem:", erro);
+
+      // Exibe uma mensagem amigavel em caso de erro
+      setMensagens((anteriores) => [
+        ...anteriores,
+        {
+          id: crypto.randomUUID(),
+          autor: "bot",
+          texto:
+            "Não foi possível obter uma resposta no momento. " +
+            "Verifique a conexão e tente novamente."
+        }
+      ]);
+
+    } finally {
+      // Finaliza o indicador de carregamento
+      setCarregando(false);
     }
-
-    setMensagens((anteriores) => [
-      ...anteriores,
-      {
-        id: crypto.randomUUID(),
-        autor: "bot",
-        texto: dados.resposta
-      }
-    ]);
-  } catch (erro) {
-    console.error(erro);
-
-    setMensagens((anteriores) => [
-      ...anteriores,
-      {
-        id: crypto.randomUUID(),
-        autor: "bot",
-        texto: "Não foi possível conectar ao servidor. Tente novamente."
-      }
-    ]);
   }
-}
 
   return (
     <div className="app">
+      {/* Cabecalho do sistema */}
       <header className="cabecalho">
         <div className="logo">+</div>
+
         <div>
           <h1>Chatbot Hospitalar</h1>
           <p>Assistente Inteligente de Suporte de TI</p>
         </div>
       </header>
 
+      {/* Area principal do chatbot */}
       <main className="chat">
         <div className="mensagens">
+          {/* Exibe o historico de mensagens */}
           {mensagens.map((mensagem) => (
             <div
               key={mensagem.id}
               className={`mensagem ${mensagem.autor}`}
             >
-              {mensagem.texto}
+              {mensagem.autor === "bot" ? (
+                <ReactMarkdown>
+                  {mensagem.texto}
+                </ReactMarkdown>
+              ) : (
+                mensagem.texto
+              )}
             </div>
           ))}
+
+          {/* Indicador de processamento da IA */}
+          {carregando && (
+            <div className="mensagem bot digitando">
+              O assistente está digitando...
+            </div>
+          )}
         </div>
 
-        <form className="formulario" onSubmit={enviarMensagem}>
+        {/* Formulario para enviar mensagens */}
+        <form
+          className="formulario"
+          onSubmit={enviarMensagem}
+        >
           <input
             type="text"
             placeholder="Descreva seu problema de TI..."
             value={entrada}
-            onChange={(evento) => setEntrada(evento.target.value)}
+            onChange={(evento) =>
+              setEntrada(evento.target.value)
+            }
+            disabled={carregando}
+            maxLength={2000}
           />
 
-          <button type="submit" disabled={!entrada.trim()}>
-            Enviar
+          <button
+            type="submit"
+            disabled={!entrada.trim() || carregando}
+          >
+            {carregando ? "Aguarde..." : "Enviar"}
           </button>
         </form>
       </main>
 
+      {/* Rodape academico */}
       <footer className="rodape">
         Protótipo acadêmico — Suporte de TI Hospitalar
       </footer>

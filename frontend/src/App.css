@@ -147,3 +147,44 @@
     padding: 12px;
   }
 }
+/* Formatação das respostas da IA */
+
+.mensagem p {
+  margin: 0 0 10px;
+}
+
+.mensagem p:last-child {
+  margin-bottom: 0;
+}
+
+.mensagem ul,
+.mensagem ol {
+  padding-left: 22px;
+  margin: 10px 0;
+}
+
+.mensagem li {
+  margin-bottom: 6px;
+}
+
+.mensagem strong {
+  font-weight: 700;
+}
+
+/* Indicador de carregamento */
+
+.digitando {
+  color: #64748b;
+  font-style: italic;
+  animation: pulsar 1.4s ease-in-out infinite;
+}
+
+@keyframes pulsar {
+  0%, 100% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
