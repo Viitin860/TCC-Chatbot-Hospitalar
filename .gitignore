@@ -1,0 +1,28 @@
+
+# Ambientes virtuais Python
+.venv/
+venv/
+
+# Arquivos temporários Python
+__pycache__/
+*.pyc
+
+# Dependências do Node.js
+node_modules/
+
+# Configurações privadas e chaves de API
+.env
+.env.*
+!.env.example
+
+# Bancos de dados locais
+*.db
+*.sqlite3
+
+# Arquivos de compilação
+dist/
+build/
+
+# Arquivos do sistema operacional
+.DS_Store
+Thumbs.db
