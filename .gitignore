@@ -26,3 +26,15 @@ build/
 # Arquivos do sistema operacional
 .DS_Store
 Thumbs.db
+
+# Chaves e configuracoes privadas
+.env
+.env.*
+!.env.example
+
+# Ambiente virtual Python
+backend/.venv/
+
+# Arquivos temporarios Python
+__pycache__/
+*.pyc
