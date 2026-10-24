@@ -1,11 +1,14 @@
 
 from flask import Flask, jsonify
+from flask_cors import CORS
 
-# Cria a aplicação Flask.
 app = Flask(__name__)
 
+# Permite requisicoes do frontend React local
+CORS(app, resources={
+    r"/*": {"origins": "http://localhost:5173"}
+})
 
-# Rota inicial para verificar se a API está funcionando.
 @app.route("/", methods=["GET"])
 def inicio():
     return jsonify({
@@ -13,7 +16,5 @@ def inicio():
         "status": "online"
     })
 
-
-# Inicia o servidor local de desenvolvimento.
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
