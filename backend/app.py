@@ -6,11 +6,14 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 from google import genai
 from google.genai import types
+from database import conectar, inicializar_banco
 
 # Carrega as variaveis do arquivo .env
 load_dotenv()
 
 app = Flask(__name__)
+# Inicializa as tabelas do banco de dados
+inicializar_banco()
 
 # Permite a comunicacao com o React
 CORS(app, resources={
@@ -116,6 +119,81 @@ def chat():
             "erro": "Falha ao consultar o Gemini. "
                     "Verifique o terminal do Flask."
         }), 502
+
+
+@app.route("/chamados", methods=["POST"])
+def criar_chamado():
+    dados = request.get_json(silent=True) or {}
+
+    setor = dados.get("setor")
+    descricao = dados.get("descricao")
+
+    if not isinstance(setor, str) or not setor.strip():
+        return jsonify({
+            "erro": "Informe um setor valido."
+        }), 400
+
+    if not isinstance(descricao, str) or not descricao.strip():
+        return jsonify({
+            "erro": "Informe uma descricao valida."
+        }), 400
+
+    setor = setor.strip()
+    descricao = descricao.strip()
+
+    if len(setor) > 100 or len(descricao) > 2000:
+        return jsonify({
+            "erro": "Dados excedem o limite permitido."
+        }), 400
+
+    try:
+        with conectar() as conexao:
+            cursor = conexao.execute(
+                """
+                INSERT INTO chamados (setor, descricao)
+                VALUES (?, ?)
+                """,
+                (setor, descricao)
+            )
+            chamado_id = cursor.lastrowid
+            conexao.commit()
+
+        return jsonify({
+            "mensagem": "Chamado registrado com sucesso!",
+            "id": chamado_id,
+            "status": "Aberto"
+        }), 201
+
+    except Exception:
+        app.logger.exception("Erro ao registrar chamado")
+        return jsonify({
+            "erro": "Nao foi possivel registrar o chamado."
+        }), 500
+
+
+@app.route("/chamados", methods=["GET"])
+def listar_chamados():
+    try:
+        with conectar() as conexao:
+            registros = conexao.execute(
+                """
+                SELECT * FROM chamados
+                ORDER BY id DESC
+                """
+            ).fetchall()
+
+        chamados = [dict(registro) for registro in registros]
+
+        return jsonify({
+            "total": len(chamados),
+            "chamados": chamados
+        })
+
+    except Exception:
+        app.logger.exception("Erro ao listar chamados")
+        return jsonify({
+            "erro": "Nao foi possivel consultar os chamados."
+        }), 500
 
 
 if __name__ == "__main__":
