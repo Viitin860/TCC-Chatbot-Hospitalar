@@ -15,6 +15,9 @@ def conectar():
 
 def inicializar_banco():
     with conectar() as conexao:
+
+        # Tabela de chamados ja existente
+        # CREATE TABLE IF NOT EXISTS preserva os registros anteriores
         conexao.execute("""
             CREATE TABLE IF NOT EXISTS chamados (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -32,4 +35,58 @@ def inicializar_banco():
                     DEFAULT (datetime('now', 'localtime'))
             )
         """)
+
+        # Cada atendimento representa uma tentativa de suporte
+        # com ajuda da inteligencia artificial
+        conexao.execute("""
+            CREATE TABLE IF NOT EXISTS atendimentos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                setor TEXT NOT NULL,
+                descricao TEXT NOT NULL,
+                categoria TEXT NOT NULL DEFAULT 'Outros',
+                resultado TEXT NOT NULL DEFAULT 'Em atendimento'
+                    CHECK (
+                        resultado IN (
+                            'Em atendimento',
+                            'Resolvido pela IA',
+                            'Encaminhado para TI'
+                        )
+                    ),
+                chamado_id INTEGER,
+                criado_em TEXT NOT NULL
+                    DEFAULT (datetime('now', 'localtime')),
+                finalizado_em TEXT,
+                FOREIGN KEY (chamado_id)
+                    REFERENCES chamados(id)
+            )
+        """)
+
+        # Historico de mensagens de cada atendimento
+        conexao.execute("""
+            CREATE TABLE IF NOT EXISTS interacoes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                atendimento_id INTEGER NOT NULL,
+                autor TEXT NOT NULL
+                    CHECK (autor IN ('usuario', 'bot')),
+                mensagem TEXT NOT NULL,
+                criado_em TEXT NOT NULL
+                    DEFAULT (datetime('now', 'localtime')),
+                FOREIGN KEY (atendimento_id)
+                    REFERENCES atendimentos(id)
+            )
+        """)
+
+        # Indices para facilitar consultas futuras
+        conexao.execute("""
+            CREATE INDEX IF NOT EXISTS
+                idx_atendimentos_resultado
+            ON atendimentos(resultado)
+        """)
+
+        conexao.execute("""
+            CREATE INDEX IF NOT EXISTS
+                idx_interacoes_atendimento
+            ON interacoes(atendimento_id)
+        """)
+
         conexao.commit()
