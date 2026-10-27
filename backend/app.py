@@ -9,6 +9,7 @@ from google import genai
 from google.genai import types
 
 from database import conectar, inicializar_banco
+from classificador import classificar_chamado
 
 
 load_dotenv()
@@ -99,14 +100,22 @@ def iniciar_atendimento():
             "erro": "Informe uma descricao valida."
         }), 400
 
+        classificacao = classificar_chamado(descricao)
+
     try:
         with conectar() as conexao:
             cursor = conexao.execute(
                 """
-                INSERT INTO atendimentos (setor, descricao)
-                VALUES (?, ?)
+                INSERT INTO atendimentos (
+                    setor, descricao, categoria
+                )
+                VALUES (?, ?, ?)
                 """,
-                (setor.strip(), descricao.strip())
+                (
+                    setor.strip(),
+                    descricao.strip(),
+                    classificacao["categoria"]
+                )
             )
 
             atendimento_id = cursor.lastrowid
@@ -315,23 +324,29 @@ def finalizar_atendimento(atendimento_id):
             chamado_id = None
 
             if resultado == "Encaminhado para TI":
+                classificacao = classificar_chamado(
+                    atendimento["descricao"]
+                )
+
                 cursor = conexao.execute(
                     """
                     INSERT INTO chamados (
                         setor,
                         descricao,
                         categoria,
+                        prioridade,
                         nivel,
                         status,
                         origem
                     )
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         atendimento["setor"],
                         atendimento["descricao"],
-                        atendimento["categoria"],
-                        "N1",
+                        classificacao["categoria"],
+                        classificacao["prioridade"],
+                        classificacao["nivel"],
                         "Aberto",
                         "Chatbot"
                     )
@@ -418,14 +433,28 @@ def criar_chamado():
             "erro": "Informe uma descricao valida."
         }), 400
 
+    classificacao = classificar_chamado(descricao)
+
     try:
         with conectar() as conexao:
             cursor = conexao.execute(
                 """
-                INSERT INTO chamados (setor, descricao)
-                VALUES (?, ?)
+                INSERT INTO chamados (
+                    setor,
+                    descricao,
+                    categoria,
+                    prioridade,
+                    nivel
+                )
+                VALUES (?, ?, ?, ?, ?)
                 """,
-                (setor.strip(), descricao.strip())
+                (
+                    setor.strip(),
+                    descricao.strip(),
+                    classificacao["categoria"],
+                    classificacao["prioridade"],
+                    classificacao["nivel"]
+                )
             )
 
             chamado_id = cursor.lastrowid
