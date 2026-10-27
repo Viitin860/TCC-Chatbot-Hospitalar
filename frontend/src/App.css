@@ -241,3 +241,50 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* Opcoes de resolucao do atendimento */
+.acoes-resolucao {
+  display: flex;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.acoes-resolucao button {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao-resolvido {
+  background: #15803d;
+  color: #ffffff;
+}
+
+.botao-resolvido:hover:not(:disabled) {
+  background: #166534;
+}
+
+.botao-novo {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.botao-novo:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.acoes-resolucao button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .acoes-resolucao {
+    flex-direction: column;
+  }
+}

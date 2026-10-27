@@ -12,17 +12,27 @@ function App() {
       autor: "bot",
       texto:
         "Olá! Sou o assistente virtual de suporte hospitalar. " +
-        "Como posso ajudar?"
+        "Informe seu setor e descreva o problema de TI."
     }
   ]);
 
   const [entrada, setEntrada] = useState("");
   const [setor, setSetor] = useState("");
   const [carregando, setCarregando] = useState(false);
-  const [abrindoChamado, setAbrindoChamado] = useState(false);
 
-  // Guarda a descricao mais recente enviada pelo funcionario
-  const [ultimoProblema, setUltimoProblema] = useState("");
+  // Identifica o atendimento ativo no SQLite
+  const [atendimentoId, setAtendimentoId] = useState(null);
+
+  // Controla quando as opcoes de resolucao aparecem
+  const [aguardandoDecisao, setAguardandoDecisao] =
+    useState(false);
+
+  // Impede novas mensagens depois da finalizacao
+  const [finalizado, setFinalizado] = useState(false);
+
+  // Guarda o problema inicial e o setor deste atendimento
+  const [descricaoInicial, setDescricaoInicial] = useState("");
+  const [setorAtendimento, setSetorAtendimento] = useState("");
 
   function adicionarMensagem(autor, texto) {
     setMensagens((anteriores) => [
@@ -35,46 +45,90 @@ function App() {
     ]);
   }
 
+  async function requisicao(caminho, corpo) {
+    const resposta = await fetch(`${API}${caminho}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(corpo)
+    });
+
+    const dados = await resposta.json();
+
+    if (!resposta.ok) {
+      throw new Error(
+        dados.erro || "Erro ao consultar o servidor."
+      );
+    }
+
+    return dados;
+  }
+
   async function enviarMensagem(evento) {
     evento.preventDefault();
 
     const texto = entrada.trim();
 
-    if (!texto || carregando || abrindoChamado) return;
+    if (!texto || carregando || finalizado) return;
+
+    if (!setor.trim() && atendimentoId === null) {
+      adicionarMensagem(
+        "bot",
+        "Informe seu setor hospitalar antes de iniciar " +
+        "o atendimento."
+      );
+      return;
+    }
 
     setCarregando(true);
+    setAguardandoDecisao(false);
     setEntrada("");
-    setUltimoProblema(texto);
     adicionarMensagem("usuario", texto);
 
     try {
-      const resposta = await fetch(`${API}/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          mensagem: texto
-        })
-      });
+      let id = atendimentoId;
 
-      const dados = await resposta.json();
-
-      if (!resposta.ok) {
-        throw new Error(
-          dados.erro || "Erro ao consultar o servidor."
+      // A primeira mensagem cria o atendimento no SQLite
+      if (id === null) {
+        const atendimento = await requisicao(
+          "/atendimentos",
+          {
+            setor: setor.trim(),
+            descricao: texto
+          }
         );
+
+        id = atendimento.atendimento_id;
+        setAtendimentoId(id);
+        setDescricaoInicial(texto);
+        setSetorAtendimento(setor.trim());
       }
 
+      // Todas as mensagens ficam vinculadas ao atendimento
+      const dados = await requisicao("/chat", {
+        atendimento_id: id,
+        mensagem: texto
+      });
+
       adicionarMensagem("bot", dados.resposta);
+
+      adicionarMensagem(
+        "bot",
+        "**As orientações resolveram seu problema?** " +
+        "Escolha uma das opções abaixo ou envie outra " +
+        "mensagem para continuar o atendimento."
+      );
+
+      setAguardandoDecisao(true);
 
     } catch (erro) {
       console.error("Erro ao enviar mensagem:", erro);
 
       adicionarMensagem(
         "bot",
-        "Não foi possível obter uma resposta no momento. " +
-        "Verifique a conexão e tente novamente."
+        "Não foi possível concluir esta etapa. " +
+        "Verifique a conexão com o Flask e tente novamente."
       );
 
     } finally {
@@ -82,85 +136,99 @@ function App() {
     }
   }
 
-  async function abrirChamado() {
-    if (carregando || abrindoChamado) return;
-
-    if (!setor.trim()) {
-      adicionarMensagem(
-        "bot",
-        "Para abrir um chamado, informe primeiro seu setor " +
-        "no campo acima da conversa."
-      );
+  async function finalizarAtendimento(resultado) {
+    if (
+      carregando ||
+      finalizado ||
+      !aguardandoDecisao ||
+      atendimentoId === null
+    ) {
       return;
     }
 
-    if (!ultimoProblema.trim()) {
-      adicionarMensagem(
-        "bot",
-        "Descreva primeiro seu problema de TI na conversa " +
-        "para que eu possa registrar o chamado."
+    if (resultado === "Encaminhado para TI") {
+      const confirmou = window.confirm(
+        "Deseja abrir um chamado para a equipe de TI?\n\n" +
+        `Setor: ${setorAtendimento}\n` +
+        `Problema: ${descricaoInicial}`
       );
-      return;
+
+      if (!confirmou) return;
     }
 
-    const confirmou = window.confirm(
-      `Deseja abrir um chamado para o setor "${setor.trim()}"?\n\n` +
-      `Descrição: ${ultimoProblema}`
-    );
-
-    if (!confirmou) return;
-
-    setAbrindoChamado(true);
+    setCarregando(true);
+    setAguardandoDecisao(false);
 
     try {
-      const resposta = await fetch(`${API}/chamados`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          setor: setor.trim(),
-          descricao: ultimoProblema
-        })
-      });
+      const dados = await requisicao(
+        `/atendimentos/${atendimentoId}/finalizar`,
+        { resultado }
+      );
 
-      const dados = await resposta.json();
+      if (resultado === "Resolvido pela IA") {
+        adicionarMensagem(
+          "bot",
+          "✅ **Atendimento finalizado com sucesso!**\n\n" +
+          "Você confirmou que conseguiu resolver o problema " +
+          "com as orientações da inteligência artificial.\n\n" +
+          "**Resultado:** Resolvido pela IA.\n\n" +
+          "Nenhum chamado foi encaminhado para a equipe de TI."
+        );
+      } else {
+        const protocolo = String(
+          dados.chamado_id
+        ).padStart(4, "0");
 
-      if (!resposta.ok) {
-        throw new Error(
-          dados.erro || "Erro ao registrar chamado."
+        adicionarMensagem(
+          "bot",
+          "📋 **Chamado aberto com sucesso!**\n\n" +
+          `**Protocolo:** #${protocolo}\n\n` +
+          `**Setor:** ${setorAtendimento}\n\n` +
+          `**Problema:** ${descricaoInicial}\n\n` +
+          "**Status:** Aberto\n\n" +
+          "O chamado foi encaminhado para a fila de TI. " +
+          "O histórico do atendimento permanece registrado."
         );
       }
 
-      const protocolo = String(dados.id).padStart(4, "0");
-
-      adicionarMensagem(
-        "bot",
-        `✅ **Chamado registrado com sucesso!**\n\n` +
-        `**Protocolo:** #${protocolo}\n\n` +
-        `**Setor:** ${setor.trim()}\n\n` +
-        `**Descrição:** ${ultimoProblema}\n\n` +
-        `**Status:** ${dados.status}\n\n` +
-        "Sua solicitação foi registrada para " +
-        "acompanhamento pela equipe de TI."
-      );
-
-      // Evita registrar novamente o mesmo problema
-      setUltimoProblema("");
+      setFinalizado(true);
 
     } catch (erro) {
-      console.error("Erro ao abrir chamado:", erro);
+      console.error("Erro ao finalizar atendimento:", erro);
 
       adicionarMensagem(
         "bot",
-        "Não foi possível registrar o chamado. " +
-        "Verifique se o servidor Flask está funcionando " +
-        "e tente novamente."
+        "Não foi possível confirmar a finalização. " +
+        "Verifique a conexão e tente novamente."
       );
 
+      // Permite tentar novamente caso a requisicao falhe
+      setAguardandoDecisao(true);
+
     } finally {
-      setAbrindoChamado(false);
+      setCarregando(false);
     }
+  }
+
+  function novoAtendimento() {
+    if (carregando || !finalizado) return;
+
+    setMensagens([
+      {
+        id: crypto.randomUUID(),
+        autor: "bot",
+        texto:
+          "Olá! Vamos iniciar um novo atendimento. " +
+          "Descreva seu problema de TI."
+      }
+    ]);
+
+    setEntrada("");
+    setAtendimentoId(null);
+    setAguardandoDecisao(false);
+    setFinalizado(false);
+    setDescricaoInicial("");
+    setSetorAtendimento("");
   }
 
   return (
@@ -189,7 +257,7 @@ function App() {
               setSetor(evento.target.value)
             }
             maxLength={100}
-            disabled={abrindoChamado}
+            disabled={carregando || atendimentoId !== null}
           />
         </div>
 
@@ -209,31 +277,50 @@ function App() {
             </div>
           ))}
 
-          {(carregando || abrindoChamado) && (
+          {carregando && (
             <div className="mensagem bot digitando">
-              {abrindoChamado
-                ? "Registrando chamado..."
-                : "O assistente está digitando..."}
+              Processando atendimento...
             </div>
           )}
         </div>
 
-        <div className="acoes-chamado">
-          <button
-            type="button"
-            className="botao-chamado"
-            onClick={abrirChamado}
-            disabled={
-              carregando ||
-              abrindoChamado ||
-              !ultimoProblema.trim()
-            }
-          >
-            {abrindoChamado
-              ? "Registrando..."
-              : "Abrir chamado de TI"}
-          </button>
-        </div>
+        {aguardandoDecisao && !finalizado && (
+          <div className="acoes-resolucao">
+            <button
+              type="button"
+              className="botao-resolvido"
+              disabled={carregando}
+              onClick={() =>
+                finalizarAtendimento("Resolvido pela IA")
+              }
+            >
+              Sim, resolveu!
+            </button>
+
+            <button
+              type="button"
+              className="botao-chamado"
+              disabled={carregando}
+              onClick={() =>
+                finalizarAtendimento("Encaminhado para TI")
+              }
+            >
+              Não resolveu, abrir chamado
+            </button>
+          </div>
+        )}
+
+        {finalizado && (
+          <div className="acoes-resolucao">
+            <button
+              type="button"
+              className="botao-novo"
+              onClick={novoAtendimento}
+            >
+              Iniciar novo atendimento
+            </button>
+          </div>
+        )}
 
         <form
           className="formulario"
@@ -241,12 +328,16 @@ function App() {
         >
           <input
             type="text"
-            placeholder="Descreva seu problema de TI..."
+            placeholder={
+              finalizado
+                ? "Atendimento finalizado"
+                : "Descreva seu problema de TI..."
+            }
             value={entrada}
             onChange={(evento) =>
               setEntrada(evento.target.value)
             }
-            disabled={carregando || abrindoChamado}
+            disabled={carregando || finalizado}
             maxLength={2000}
           />
 
@@ -255,7 +346,7 @@ function App() {
             disabled={
               !entrada.trim() ||
               carregando ||
-              abrindoChamado
+              finalizado
             }
           >
             {carregando ? "Aguarde..." : "Enviar"}
