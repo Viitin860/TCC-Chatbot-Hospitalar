@@ -1,26 +1,25 @@
 
 import os
+import sqlite3
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from google import genai
 from google.genai import types
+
 from database import conectar, inicializar_banco
 
-# Carrega as variaveis do arquivo .env
+
 load_dotenv()
 
 app = Flask(__name__)
-# Inicializa as tabelas do banco de dados
 inicializar_banco()
 
-# Permite a comunicacao com o React
 CORS(app, resources={
     r"/*": {"origins": "http://localhost:5173"}
 })
 
-# Configuracao do Gemini
 CHAVE_API = os.getenv("GEMINI_API_KEY")
 
 cliente = (
@@ -28,34 +27,52 @@ cliente = (
     if CHAVE_API else None
 )
 
-# Modelo inicial de teste
 MODELO = "gemini-3.5-flash-lite"
 
 INSTRUCOES = """
 Voce e um assistente virtual de suporte de TI
 para um ambiente hospitalar.
 
-Sua funcao e auxiliar funcionarios com problemas
-tecnicos relacionados a:
+Ajude funcionarios com problemas relacionados a:
 - Computadores e notebooks
 - Impressoras
-- Redes e conexao com a internet
+- Redes e internet
 - Sistemas hospitalares
 - Equipamentos de informatica
-- Abertura e encaminhamento de chamados
 
 Regras:
 1. Responda sempre em portugues do Brasil.
 2. Seja educado, claro e objetivo.
-3. Ofereca orientacoes tecnicas seguras.
+3. Ofereca orientacoes tecnicas seguras de nivel N1.
 4. Nunca solicite senhas ou dados de pacientes.
 5. Nao invente procedimentos internos do hospital.
 6. Nao forneca diagnosticos ou orientacoes medicas.
-7. Se nao conseguir resolver, recomende
-   encaminhamento para a equipe de TI.
+7. Se nao conseguir resolver, recomende a equipe de TI.
 8. Nao recomende alterar equipamentos clinicos
    ou sistemas criticos sem autorizacao.
+9. Nao afirme que um chamado foi registrado.
+   O registro e realizado pelo sistema.
 """
+
+
+def texto_valido(valor, limite):
+    return (
+        isinstance(valor, str)
+        and bool(valor.strip())
+        and len(valor.strip()) <= limite
+    )
+
+
+def buscar_atendimento(conexao, atendimento_id):
+    return conexao.execute(
+        """
+        SELECT *
+        FROM atendimentos
+        WHERE id = ?
+        """,
+        (atendimento_id,)
+    ).fetchone()
+
 
 @app.route("/", methods=["GET"])
 def inicio():
@@ -65,20 +82,81 @@ def inicio():
     })
 
 
+@app.route("/atendimentos", methods=["POST"])
+def iniciar_atendimento():
+    dados = request.get_json(silent=True) or {}
+
+    setor = dados.get("setor")
+    descricao = dados.get("descricao")
+
+    if not texto_valido(setor, 100):
+        return jsonify({
+            "erro": "Informe um setor valido."
+        }), 400
+
+    if not texto_valido(descricao, 2000):
+        return jsonify({
+            "erro": "Informe uma descricao valida."
+        }), 400
+
+    try:
+        with conectar() as conexao:
+            cursor = conexao.execute(
+                """
+                INSERT INTO atendimentos (setor, descricao)
+                VALUES (?, ?)
+                """,
+                (setor.strip(), descricao.strip())
+            )
+
+            atendimento_id = cursor.lastrowid
+            conexao.commit()
+
+        return jsonify({
+            "mensagem": "Atendimento iniciado.",
+            "atendimento_id": atendimento_id,
+            "resultado": "Em atendimento"
+        }), 201
+
+    except Exception:
+        app.logger.exception("Erro ao iniciar atendimento")
+        return jsonify({
+            "erro": "Nao foi possivel iniciar o atendimento."
+        }), 500
+
+
 @app.route("/chat", methods=["POST"])
 def chat():
     dados = request.get_json(silent=True) or {}
+
     mensagem = dados.get("mensagem")
+    atendimento_id = dados.get("atendimento_id")
 
-    if not isinstance(mensagem, str) or not mensagem.strip():
+    if not texto_valido(mensagem, 2000):
         return jsonify({
-            "erro": "Informe uma mensagem valida."
+            "erro": "Informe uma mensagem valida de ate 2000 caracteres."
         }), 400
 
-    if len(mensagem) > 2000:
-        return jsonify({
-            "erro": "Mensagem muito longa."
-        }), 400
+    if atendimento_id is not None:
+        if type(atendimento_id) is not int or atendimento_id <= 0:
+            return jsonify({
+                "erro": "Identificador de atendimento invalido."
+            }), 400
+
+        with conectar() as conexao:
+            atendimento = buscar_atendimento(
+                conexao, atendimento_id
+            )
+
+            if atendimento is None:
+                return jsonify({
+                    "erro": "Atendimento nao encontrado."
+                }), 404
+
+            if atendimento["resultado"] != "Em atendimento":
+                return jsonify({
+                    "erro": "Este atendimento ja foi finalizado."
+                }), 409
 
     if cliente is None:
         return jsonify({
@@ -86,9 +164,53 @@ def chat():
         }), 503
 
     try:
+        # Recupera o historico deste atendimento
+        historico = []
+
+        if atendimento_id is not None:
+            with conectar() as conexao:
+                registros = conexao.execute(
+                    """
+                    SELECT autor, mensagem
+                    FROM interacoes
+                    WHERE atendimento_id = ?
+                    ORDER BY id
+                    """,
+                    (atendimento_id,)
+                ).fetchall()
+
+            for registro in registros:
+                papel = (
+                    "user"
+                    if registro["autor"] == "usuario"
+                    else "model"
+                )
+
+                historico.append(
+                    types.Content(
+                        role=papel,
+                        parts=[
+                            types.Part.from_text(
+                                text=registro["mensagem"]
+                            )
+                        ]
+                    )
+                )
+
+        historico.append(
+            types.Content(
+                role="user",
+                parts=[
+                    types.Part.from_text(
+                        text=mensagem.strip()
+                    )
+                ]
+            )
+        )
+
         resposta = cliente.models.generate_content(
             model=MODELO,
-            contents=mensagem.strip(),
+            contents=historico,
             config=types.GenerateContentConfig(
                 system_instruction=INSTRUCOES,
                 temperature=0.3,
@@ -103,22 +225,180 @@ def chat():
                 "erro": "A IA nao retornou uma resposta."
             }), 502
 
+        # Salva as mensagens somente apos resposta valida
+        if atendimento_id is not None:
+            with conectar() as conexao:
+                # Impede gravacao se o atendimento foi finalizado
+                # enquanto a IA processava a resposta
+                atendimento = buscar_atendimento(
+                    conexao, atendimento_id
+                )
+
+                if atendimento["resultado"] != "Em atendimento":
+                    return jsonify({
+                        "erro": "Atendimento ja finalizado."
+                    }), 409
+
+                conexao.executemany(
+                    """
+                    INSERT INTO interacoes (
+                        atendimento_id, autor, mensagem
+                    )
+                    VALUES (?, ?, ?)
+                    """,
+                    [
+                        (
+                            atendimento_id,
+                            "usuario",
+                            mensagem.strip()
+                        ),
+                        (
+                            atendimento_id,
+                            "bot",
+                            texto
+                        )
+                    ]
+                )
+
+                conexao.commit()
+
         return jsonify({
             "resposta": texto,
-            "origem": "gemini"
+            "origem": "gemini",
+            "atendimento_id": atendimento_id
         })
 
-    except Exception as erro:
-        # Registra o erro apenas no terminal local
-        app.logger.error(
-            "Erro na API Gemini: %s",
-            type(erro).__name__
-        )
+    except Exception:
+        app.logger.exception("Erro ao processar chat")
+        return jsonify({
+            "erro": "Falha ao consultar o Gemini."
+        }), 502
+
+
+@app.route(
+    "/atendimentos/<int:atendimento_id>/finalizar",
+    methods=["POST"]
+)
+def finalizar_atendimento(atendimento_id):
+    dados = request.get_json(silent=True) or {}
+    resultado = dados.get("resultado")
+
+    resultados_permitidos = [
+        "Resolvido pela IA",
+        "Encaminhado para TI"
+    ]
+
+    if resultado not in resultados_permitidos:
+        return jsonify({
+            "erro": "Resultado invalido."
+        }), 400
+
+    try:
+        with conectar() as conexao:
+            # Reserva a escrita antes de verificar o estado
+            conexao.execute("BEGIN IMMEDIATE")
+
+            atendimento = buscar_atendimento(
+                conexao, atendimento_id
+            )
+
+            if atendimento is None:
+                return jsonify({
+                    "erro": "Atendimento nao encontrado."
+                }), 404
+
+            if atendimento["resultado"] != "Em atendimento":
+                return jsonify({
+                    "erro": "Atendimento ja finalizado."
+                }), 409
+
+            chamado_id = None
+
+            if resultado == "Encaminhado para TI":
+                cursor = conexao.execute(
+                    """
+                    INSERT INTO chamados (
+                        setor,
+                        descricao,
+                        categoria,
+                        nivel,
+                        status,
+                        origem
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        atendimento["setor"],
+                        atendimento["descricao"],
+                        atendimento["categoria"],
+                        "N1",
+                        "Aberto",
+                        "Chatbot"
+                    )
+                )
+
+                chamado_id = cursor.lastrowid
+
+            conexao.execute(
+                """
+                UPDATE atendimentos
+                SET resultado = ?,
+                    chamado_id = ?,
+                    finalizado_em = datetime('now', 'localtime')
+                WHERE id = ?
+                """,
+                (
+                    resultado,
+                    chamado_id,
+                    atendimento_id
+                )
+            )
+
+            conexao.commit()
 
         return jsonify({
-            "erro": "Falha ao consultar o Gemini. "
-                    "Verifique o terminal do Flask."
-        }), 502
+            "mensagem": "Atendimento finalizado com sucesso.",
+            "atendimento_id": atendimento_id,
+            "resultado": resultado,
+            "chamado_id": chamado_id
+        })
+
+    except sqlite3.Error:
+        app.logger.exception("Erro ao finalizar atendimento")
+        return jsonify({
+            "erro": "Nao foi possivel finalizar o atendimento."
+        }), 500
+
+
+@app.route("/atendimentos/<int:atendimento_id>", methods=["GET"])
+def consultar_atendimento(atendimento_id):
+    with conectar() as conexao:
+        atendimento = buscar_atendimento(
+            conexao, atendimento_id
+        )
+
+        if atendimento is None:
+            return jsonify({
+                "erro": "Atendimento nao encontrado."
+            }), 404
+
+        interacoes = conexao.execute(
+            """
+            SELECT id, autor, mensagem, criado_em
+            FROM interacoes
+            WHERE atendimento_id = ?
+            ORDER BY id
+            """,
+            (atendimento_id,)
+        ).fetchall()
+
+    return jsonify({
+        "atendimento": dict(atendimento),
+        "interacoes": [
+            dict(interacao)
+            for interacao in interacoes
+        ]
+    })
 
 
 @app.route("/chamados", methods=["POST"])
@@ -128,22 +408,14 @@ def criar_chamado():
     setor = dados.get("setor")
     descricao = dados.get("descricao")
 
-    if not isinstance(setor, str) or not setor.strip():
+    if not texto_valido(setor, 100):
         return jsonify({
             "erro": "Informe um setor valido."
         }), 400
 
-    if not isinstance(descricao, str) or not descricao.strip():
+    if not texto_valido(descricao, 2000):
         return jsonify({
             "erro": "Informe uma descricao valida."
-        }), 400
-
-    setor = setor.strip()
-    descricao = descricao.strip()
-
-    if len(setor) > 100 or len(descricao) > 2000:
-        return jsonify({
-            "erro": "Dados excedem o limite permitido."
         }), 400
 
     try:
@@ -153,8 +425,9 @@ def criar_chamado():
                 INSERT INTO chamados (setor, descricao)
                 VALUES (?, ?)
                 """,
-                (setor, descricao)
+                (setor.strip(), descricao.strip())
             )
+
             chamado_id = cursor.lastrowid
             conexao.commit()
 
@@ -177,16 +450,18 @@ def listar_chamados():
         with conectar() as conexao:
             registros = conexao.execute(
                 """
-                SELECT * FROM chamados
+                SELECT *
+                FROM chamados
                 ORDER BY id DESC
                 """
             ).fetchall()
 
-        chamados = [dict(registro) for registro in registros]
-
         return jsonify({
-            "total": len(chamados),
-            "chamados": chamados
+            "total": len(registros),
+            "chamados": [
+                dict(registro)
+                for registro in registros
+            ]
         })
 
     except Exception:
