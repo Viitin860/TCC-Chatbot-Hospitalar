@@ -1,0 +1,139 @@
+
+.painel-ti {
+  width: min(1200px, 96%);
+  margin: 30px auto;
+  padding: 25px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+}
+
+.painel-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.painel-topo h2 {
+  margin: 0 0 8px;
+  color: #173b55;
+}
+
+.painel-topo p {
+  margin: 0;
+  color: #667788;
+}
+
+.painel-topo button {
+  background: #087f8c;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.painel-topo button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.painel-resumo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.resumo-item {
+  background: #f1f7fa;
+  border: 1px solid #e0ebf0;
+  border-radius: 10px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.resumo-item span {
+  color: #526879;
+  font-size: 14px;
+}
+
+.resumo-item strong {
+  color: #173b55;
+  font-size: 28px;
+}
+
+.tabela-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tabela-chamados {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 850px;
+}
+
+.tabela-chamados th,
+.tabela-chamados td {
+  padding: 14px;
+  border-bottom: 1px solid #e7edf1;
+  text-align: left;
+  vertical-align: top;
+}
+
+.tabela-chamados th {
+  background: #f1f7fa;
+  color: #173b55;
+}
+
+.tabela-chamados td {
+  color: #34495e;
+}
+
+.prioridade {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #edf1f5;
+}
+
+.prioridade-alta {
+  background: #fff0d6;
+  color: #965900;
+}
+
+.prioridade-crítica {
+  background: #ffe0e0;
+  color: #a51e1e;
+}
+
+.prioridade-normal {
+  background: #e5f3ff;
+  color: #155e91;
+}
+
+.painel-erro {
+  color: #b42318;
+}
+
+@media (max-width: 700px) {
+  .painel-ti {
+    padding: 15px;
+  }
+
+  .painel-topo {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .painel-resumo {
+    grid-template-columns: 1fr;
+  }
+}

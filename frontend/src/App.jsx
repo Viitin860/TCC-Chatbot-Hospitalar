@@ -2,10 +2,13 @@
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import "./App.css";
+import PainelTI from "./PainelTI";
 
 const API = "http://localhost:5000";
 
 function App() {
+  const [pagina, setPagina] = useState("chatbot");
+  
   const [mensagens, setMensagens] = useState([
     {
       id: crypto.randomUUID(),
@@ -242,7 +245,28 @@ function App() {
         </div>
       </header>
 
-      <main className="chat">
+      <nav className="navegacao">
+        <button
+          type="button"
+          className={pagina === "chatbot" ? "ativo" : ""}
+          onClick={() => setPagina("chatbot")}
+        >
+          Chatbot
+        </button>
+
+        <button
+          type="button"
+          className={pagina === "painel" ? "ativo" : ""}
+          onClick={() => setPagina("painel")}
+        >
+          Painel de TI
+        </button>
+      </nav>
+
+      {pagina === "painel" ? (
+        <PainelTI />
+      ) : (
+        <main className="chat">
         <div className="identificacao-setor">
           <label htmlFor="setor">
             Setor hospitalar
@@ -353,6 +377,7 @@ function App() {
           </button>
         </form>
       </main>
+      )}
 
       <footer className="rodape">
         Protótipo acadêmico — Suporte de TI Hospitalar

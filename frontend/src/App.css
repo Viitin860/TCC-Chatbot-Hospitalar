@@ -288,3 +288,42 @@
     flex-direction: column;
   }
 }
+
+/* Navegação entre Chatbot e Painel de TI */
+
+.navegacao {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 16px;
+  width: 100%;
+}
+
+.navegacao button {
+  padding: 12px 28px;
+  border: 1px solid #087f8c;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #087f8c;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.navegacao button.ativo {
+  background: #087f8c;
+  color: #ffffff;
+}
+
+.navegacao button:hover {
+  opacity: 0.85;
+}
+
+@media (max-width: 480px) {
+  .navegacao button {
+    flex: 1;
+    padding: 12px;
+  }
+}
