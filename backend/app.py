@@ -100,7 +100,7 @@ def iniciar_atendimento():
             "erro": "Informe uma descricao valida."
         }), 400
 
-        classificacao = classificar_chamado(descricao)
+    classificacao = classificar_chamado(descricao)
 
     try:
         with conectar() as conexao:
