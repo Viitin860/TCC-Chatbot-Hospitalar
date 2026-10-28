@@ -499,6 +499,83 @@ def listar_chamados():
             "erro": "Nao foi possivel consultar os chamados."
         }), 500
 
+@app.route("/chamados/<int:chamado_id>", methods=["PATCH"])
+def atualizar_chamado(chamado_id):
+    dados = request.get_json(silent=True)
+
+    if not isinstance(dados, dict):
+        return jsonify({
+            "erro": "Envie um JSON valido."
+        }), 400
+
+    status = dados.get("status")
+    observacoes = dados.get("observacoes")
+
+    status_permitidos = [
+        "Aberto",
+        "Em andamento",
+        "Resolvido"
+    ]
+
+    if status not in status_permitidos:
+        return jsonify({
+            "erro": "Status invalido."
+        }), 400
+
+    if not isinstance(observacoes, str):
+        return jsonify({
+            "erro": "Informe as observacoes como texto."
+        }), 400
+
+    if len(observacoes.strip()) > 2000:
+        return jsonify({
+            "erro": "As observacoes devem ter ate 2000 caracteres."
+        }), 400
+
+    try:
+        with conectar() as conexao:
+            cursor = conexao.execute(
+                """
+                UPDATE chamados
+                SET status = ?,
+                    observacoes = ?,
+                    atualizado_em = datetime('now', 'localtime')
+                WHERE id = ?
+                """,
+                (
+                    status,
+                    observacoes.strip(),
+                    chamado_id
+                )
+            )
+
+            if cursor.rowcount == 0:
+                return jsonify({
+                    "erro": "Chamado nao encontrado."
+                }), 404
+
+            chamado = conexao.execute(
+                """
+                SELECT *
+                FROM chamados
+                WHERE id = ?
+                """,
+                (chamado_id,)
+            ).fetchone()
+
+            conexao.commit()
+
+        return jsonify({
+            "mensagem": "Chamado atualizado com sucesso!",
+            "chamado": dict(chamado)
+        })
+
+    except sqlite3.Error:
+        app.logger.exception("Erro ao atualizar chamado")
+
+        return jsonify({
+            "erro": "Nao foi possivel atualizar o chamado."
+        }), 500
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)

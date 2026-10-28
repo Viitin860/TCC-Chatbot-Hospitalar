@@ -137,3 +137,89 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Gerenciamento dos chamados */
+
+.botao-gerenciar {
+  background: #087f8c;
+  color: #ffffff;
+  border: none;
+  border-radius: 7px;
+  padding: 9px 14px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.botao-gerenciar:hover {
+  background: #066571;
+}
+
+.formulario-gerenciamento {
+  margin-top: 28px;
+  padding: 24px;
+  background: #f6fafc;
+  border: 1px solid #dbe8ee;
+  border-radius: 12px;
+}
+
+.formulario-gerenciamento h3 {
+  margin-top: 0;
+  color: #173b55;
+}
+
+.formulario-gerenciamento form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.formulario-gerenciamento label {
+  font-weight: 600;
+  color: #34495e;
+}
+
+.formulario-gerenciamento select,
+.formulario-gerenciamento textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #b9cbd5;
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.acoes-gerenciamento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.acoes-gerenciamento button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #087f8c;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.acoes-gerenciamento button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.acoes-gerenciamento .botao-cancelar {
+  background: #667788;
+}
+
+.painel-mensagem {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #e7f5ee;
+  color: #17603c;
+  margin-bottom: 18px;
+}
