@@ -89,4 +89,19 @@ def inicializar_banco():
             ON interacoes(atendimento_id)
         """)
 
+        # Usuarios ficticios para autenticacao do prototipo
+        conexao.execute("""
+            CREATE TABLE IF NOT EXISTS usuarios (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                usuario TEXT NOT NULL UNIQUE,
+                senha_hash TEXT NOT NULL,
+                perfil TEXT NOT NULL
+                    CHECK (perfil IN ('setor', 'tecnico')),
+                ativo INTEGER NOT NULL DEFAULT 1,
+                criado_em TEXT NOT NULL
+                    DEFAULT (datetime('now', 'localtime'))
+            )
+        """)
+
         conexao.commit()

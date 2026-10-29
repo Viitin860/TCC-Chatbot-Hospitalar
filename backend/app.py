@@ -4,6 +4,7 @@ import sqlite3
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
+from werkzeug.security import check_password_hash
 from flask_cors import CORS
 from google import genai
 from google.genai import types
@@ -575,6 +576,72 @@ def atualizar_chamado(chamado_id):
 
         return jsonify({
             "erro": "Nao foi possivel atualizar o chamado."
+        }), 500
+
+@app.route("/login", methods=["POST"])
+def login():
+    dados = request.get_json(silent=True)
+
+    if not isinstance(dados, dict):
+        return jsonify({
+            "erro": "Envie um JSON valido."
+        }), 400
+
+    usuario = dados.get("usuario")
+    senha = dados.get("senha")
+
+    if (
+        not isinstance(usuario, str)
+        or not isinstance(senha, str)
+        or not usuario.strip()
+        or not senha
+    ):
+        return jsonify({
+            "erro": "Informe usuario e senha."
+        }), 400
+
+    if len(usuario) > 100 or len(senha) > 1024:
+        return jsonify({
+            "erro": "Credenciais invalidas."
+        }), 400
+
+    try:
+        with conectar() as conexao:
+            registro = conexao.execute(
+                """
+                SELECT id, nome, usuario, senha_hash, perfil, ativo
+                FROM usuarios
+                WHERE usuario = ?
+                """,
+                (usuario.strip(),)
+            ).fetchone()
+
+        if (
+            registro is None
+            or registro["ativo"] != 1
+            or not check_password_hash(
+                registro["senha_hash"], senha
+            )
+        ):
+            return jsonify({
+                "erro": "Usuario ou senha incorretos."
+            }), 401
+
+        return jsonify({
+            "mensagem": "Credenciais validas.",
+            "usuario": {
+                "id": registro["id"],
+                "nome": registro["nome"],
+                "usuario": registro["usuario"],
+                "perfil": registro["perfil"]
+            }
+        }), 200
+
+    except Exception:
+        app.logger.exception("Erro ao validar login")
+
+        return jsonify({
+            "erro": "Nao foi possivel realizar o login."
         }), 500
 
 if __name__ == "__main__":
