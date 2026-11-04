@@ -15,22 +15,46 @@ function PainelTI() {
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState("");
 
+  async function consultarAPI(caminho, opcoes = {}) {
+    const resposta = await fetch(`${API}${caminho}`, {
+      ...opcoes,
+      credentials: "include"
+    });
+
+    const dados = await resposta.json().catch(() => ({}));
+
+    if (!resposta.ok) {
+      if (resposta.status === 401) {
+        throw new Error(
+          "Sua sessão expirou. Saia do sistema e faça login novamente."
+        );
+      }
+
+      if (resposta.status === 403) {
+        throw new Error(
+          "Você não possui permissão para acessar esta funcionalidade."
+        );
+      }
+
+      throw new Error(
+        dados.erro || "Não foi possível concluir a solicitação."
+      );
+    }
+
+    return dados;
+  }
+
   async function carregarChamados() {
     setCarregando(true);
     setErro("");
 
     try {
-      const resposta = await fetch(`${API}/chamados`);
-
-      if (!resposta.ok) {
-        throw new Error("Erro ao consultar chamados.");
-      }
-
-      const dados = await resposta.json();
+      const dados = await consultarAPI("/chamados");
       setChamados(dados.chamados || []);
     } catch (erro) {
-      console.error(erro);
-      setErro("Não foi possível carregar os chamados.");
+      console.error("Erro ao carregar chamados:", erro);
+      setErro(erro.message);
+      setChamados([]);
     } finally {
       setCarregando(false);
     }
@@ -65,8 +89,8 @@ function PainelTI() {
     setMensagem("");
 
     try {
-      const resposta = await fetch(
-        `${API}/chamados/${chamadoSelecionado.id}`,
+      const dados = await consultarAPI(
+        `/chamados/${chamadoSelecionado.id}`,
         {
           method: "PATCH",
           headers: {
@@ -79,14 +103,6 @@ function PainelTI() {
         }
       );
 
-      const dados = await resposta.json();
-
-      if (!resposta.ok) {
-        throw new Error(
-          dados.erro || "Não foi possível atualizar o chamado."
-        );
-      }
-
       setChamados((anteriores) =>
         anteriores.map((chamado) =>
           chamado.id === dados.chamado.id
@@ -96,11 +112,14 @@ function PainelTI() {
       );
 
       setChamadoSelecionado(null);
+
       setMensagem(
-        `Chamado ${formatarProtocolo(dados.chamado.id)} atualizado com sucesso!`
+        `Chamado ${formatarProtocolo(
+          dados.chamado.id
+        )} atualizado com sucesso!`
       );
     } catch (erro) {
-      console.error(erro);
+      console.error("Erro ao atualizar chamado:", erro);
       setMensagem(erro.message);
     } finally {
       setSalvando(false);
@@ -112,7 +131,10 @@ function PainelTI() {
       <div className="painel-topo">
         <div>
           <h2>Painel de Chamados — TI</h2>
-          <p>Acompanhe e gerencie as solicitações dos setores hospitalares.</p>
+          <p>
+            Acompanhe e gerencie as solicitações dos setores
+            hospitalares.
+          </p>
         </div>
 
         <button
@@ -133,20 +155,24 @@ function PainelTI() {
         <div className="resumo-item">
           <span>Chamados abertos</span>
           <strong>
-            {chamados.filter(
-              (chamado) => chamado.status === "Aberto"
-            ).length}
+            {
+              chamados.filter(
+                (chamado) => chamado.status === "Aberto"
+              ).length
+            }
           </strong>
         </div>
 
         <div className="resumo-item">
           <span>Prioridade alta ou crítica</span>
           <strong>
-            {chamados.filter(
-              (chamado) =>
-                chamado.prioridade === "Alta" ||
-                chamado.prioridade === "Crítica"
-            ).length}
+            {
+              chamados.filter(
+                (chamado) =>
+                  chamado.prioridade === "Alta" ||
+                  chamado.prioridade === "Crítica"
+              ).length
+            }
           </strong>
         </div>
       </div>
@@ -157,7 +183,11 @@ function PainelTI() {
         </p>
       )}
 
-      {erro && <p className="painel-erro">{erro}</p>}
+      {erro && (
+        <p className="painel-erro" role="alert">
+          {erro}
+        </p>
+      )}
 
       {!erro && !carregando && chamados.length === 0 && (
         <p>Nenhum chamado registrado até o momento.</p>
@@ -183,11 +213,15 @@ function PainelTI() {
               {chamados.map((chamado) => (
                 <tr key={chamado.id}>
                   <td>
-                    <strong>{formatarProtocolo(chamado.id)}</strong>
+                    <strong>
+                      {formatarProtocolo(chamado.id)}
+                    </strong>
                   </td>
+
                   <td>{chamado.setor}</td>
                   <td>{chamado.descricao}</td>
                   <td>{chamado.categoria}</td>
+
                   <td>
                     <span
                       className={`prioridade prioridade-${String(
@@ -197,8 +231,10 @@ function PainelTI() {
                       {chamado.prioridade}
                     </span>
                   </td>
+
                   <td>{chamado.nivel}</td>
                   <td>{chamado.status}</td>
+
                   <td>
                     <button
                       type="button"
@@ -218,24 +254,31 @@ function PainelTI() {
       {chamadoSelecionado && (
         <div className="formulario-gerenciamento">
           <h3>
-            Gerenciar chamado {formatarProtocolo(chamadoSelecionado.id)}
+            Gerenciar chamado{" "}
+            {formatarProtocolo(chamadoSelecionado.id)}
           </h3>
 
           <p>
-            <strong>Setor:</strong> {chamadoSelecionado.setor}
+            <strong>Setor:</strong>{" "}
+            {chamadoSelecionado.setor}
           </p>
 
           <p>
-            <strong>Problema:</strong> {chamadoSelecionado.descricao}
+            <strong>Problema:</strong>{" "}
+            {chamadoSelecionado.descricao}
           </p>
 
           <form onSubmit={salvarAlteracoes}>
-            <label htmlFor="status-chamado">Status do chamado</label>
+            <label htmlFor="status-chamado">
+              Status do chamado
+            </label>
 
             <select
               id="status-chamado"
               value={status}
-              onChange={(evento) => setStatus(evento.target.value)}
+              onChange={(evento) =>
+                setStatus(evento.target.value)
+              }
               disabled={salvando}
             >
               <option value="Aberto">Aberto</option>
@@ -261,7 +304,9 @@ function PainelTI() {
 
             <div className="acoes-gerenciamento">
               <button type="submit" disabled={salvando}>
-                {salvando ? "Salvando..." : "Salvar alterações"}
+                {salvando
+                  ? "Salvando..."
+                  : "Salvar alterações"}
               </button>
 
               <button
