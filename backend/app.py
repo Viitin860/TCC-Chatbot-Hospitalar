@@ -1,9 +1,10 @@
 
 import os
 import sqlite3
+from functools import wraps
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, session, g
 from werkzeug.security import check_password_hash
 from flask_cors import CORS
 from google import genai
@@ -16,10 +17,20 @@ from classificador import classificar_chamado
 load_dotenv()
 
 app = Flask(__name__)
+CHAVE_SESSAO = os.getenv("FLASK_SECRET_KEY")
+if not CHAVE_SESSAO or len(CHAVE_SESSAO) < 32:
+    raise RuntimeError("Configure FLASK_SECRET_KEY no backend/.env (minimo 32 caracteres).")
+app.config.update(
+    SECRET_KEY=CHAVE_SESSAO,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=False,  # Somente ambiente local HTTP
+    PERMANENT_SESSION_LIFETIME=__import__("datetime").timedelta(hours=8),
+)
 inicializar_banco()
 
 CORS(app, resources={
-    r"/*": {"origins": "http://localhost:5173"}
+    r"/*": {"origins": "http://localhost:5173", "supports_credentials": True}
 })
 
 CHAVE_API = os.getenv("GEMINI_API_KEY")
@@ -76,6 +87,70 @@ def buscar_atendimento(conexao, atendimento_id):
     ).fetchone()
 
 
+# Autenticacao e autorizacao: validar o perfil no banco em cada requisicao.
+PERFIS = ("colaborador", "ti", "administrador")
+
+
+@app.before_request
+def validar_origem():
+    # Evita requisicoes de escrita de outras origens no navegador.
+    # Requisicoes sem Origin (como testes locais via PowerShell) sao aceitas.
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        origem = request.headers.get("Origin")
+        if origem and origem not in (
+            "http://localhost:5173", "http://localhost:5000",
+            "http://127.0.0.1:5000"
+        ):
+            return jsonify({"erro": "Origem nao permitida."}), 403
+
+
+def usuario_atual():
+    if hasattr(g, "usuario_carregado"):
+        return g.usuario_carregado
+    g.usuario_carregado = None
+    usuario_id = session.get("usuario_id")
+    if type(usuario_id) is not int:
+        return None
+    with conectar() as conexao:
+        registro = conexao.execute(
+            "SELECT id, nome, email, perfil, ativo FROM usuarios WHERE id = ?",
+            (usuario_id,)
+        ).fetchone()
+    if registro is None or registro["ativo"] != 1 or registro["perfil"] not in PERFIS:
+        session.clear()
+        return None
+    g.usuario_carregado = dict(registro)
+    return g.usuario_carregado
+
+
+def exigir_perfis(*perfis):
+    def decorador(funcao):
+        @wraps(funcao)
+        def protegida(*args, **kwargs):
+            usuario = usuario_atual()
+            if usuario is None:
+                return jsonify({"erro": "Autenticacao necessaria."}), 401
+            if usuario["perfil"] not in perfis:
+                return jsonify({"erro": "Acesso nao autorizado para este perfil."}), 403
+            return funcao(*args, **kwargs)
+        return protegida
+    return decorador
+
+
+@app.route("/sessao", methods=["GET"])
+def consultar_sessao():
+    usuario = usuario_atual()
+    if usuario is None:
+        return jsonify({"autenticado": False}), 401
+    return jsonify({"autenticado": True, "usuario": usuario})
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return jsonify({"mensagem": "Sessao encerrada."})
+
+
 @app.route("/", methods=["GET"])
 def inicio():
     return jsonify({
@@ -85,6 +160,7 @@ def inicio():
 
 
 @app.route("/atendimentos", methods=["POST"])
+@exigir_perfis("colaborador", "ti", "administrador")
 def iniciar_atendimento():
     dados = request.get_json(silent=True) or {}
 
@@ -136,6 +212,7 @@ def iniciar_atendimento():
 
 
 @app.route("/chat", methods=["POST"])
+@exigir_perfis("colaborador", "ti", "administrador")
 def chat():
     dados = request.get_json(silent=True) or {}
 
@@ -289,6 +366,7 @@ def chat():
     "/atendimentos/<int:atendimento_id>/finalizar",
     methods=["POST"]
 )
+@exigir_perfis("colaborador", "ti", "administrador")
 def finalizar_atendimento(atendimento_id):
     dados = request.get_json(silent=True) or {}
     resultado = dados.get("resultado")
@@ -387,6 +465,7 @@ def finalizar_atendimento(atendimento_id):
 
 
 @app.route("/atendimentos/<int:atendimento_id>", methods=["GET"])
+@exigir_perfis("colaborador", "ti", "administrador")
 def consultar_atendimento(atendimento_id):
     with conectar() as conexao:
         atendimento = buscar_atendimento(
@@ -418,6 +497,7 @@ def consultar_atendimento(atendimento_id):
 
 
 @app.route("/chamados", methods=["POST"])
+@exigir_perfis("colaborador", "ti", "administrador")
 def criar_chamado():
     dados = request.get_json(silent=True) or {}
 
@@ -475,6 +555,7 @@ def criar_chamado():
 
 
 @app.route("/chamados", methods=["GET"])
+@exigir_perfis("ti", "administrador")
 def listar_chamados():
     try:
         with conectar() as conexao:
@@ -501,6 +582,7 @@ def listar_chamados():
         }), 500
 
 @app.route("/chamados/<int:chamado_id>", methods=["PATCH"])
+@exigir_perfis("ti", "administrador")
 def atualizar_chamado(chamado_id):
     dados = request.get_json(silent=True)
 
@@ -587,20 +669,22 @@ def login():
             "erro": "Envie um JSON valido."
         }), 400
 
-    usuario = dados.get("usuario")
+    email = dados.get("email")
     senha = dados.get("senha")
 
     if (
-        not isinstance(usuario, str)
+        not isinstance(email, str)
         or not isinstance(senha, str)
-        or not usuario.strip()
+        or not email.strip()
         or not senha
     ):
         return jsonify({
-            "erro": "Informe usuario e senha."
+            "erro": "Informe email e senha."
         }), 400
 
-    if len(usuario) > 100 or len(senha) > 1024:
+    email = email.strip().lower()
+
+    if len(email) > 254 or len(senha) > 1024:
         return jsonify({
             "erro": "Credenciais invalidas."
         }), 400
@@ -609,11 +693,11 @@ def login():
         with conectar() as conexao:
             registro = conexao.execute(
                 """
-                SELECT id, nome, usuario, senha_hash, perfil, ativo
+                SELECT id, nome, email, senha_hash, perfil, ativo
                 FROM usuarios
-                WHERE usuario = ?
+                WHERE email = ?
                 """,
-                (usuario.strip(),)
+                (email,)
             ).fetchone()
 
         if (
@@ -624,15 +708,19 @@ def login():
             )
         ):
             return jsonify({
-                "erro": "Usuario ou senha incorretos."
+                "erro": "Email ou senha incorretos."
             }), 401
 
+        session.clear()
+        session.permanent = True
+        session["usuario_id"] = registro["id"]
+
         return jsonify({
-            "mensagem": "Credenciais validas.",
+            "mensagem": "Login realizado com sucesso.",
             "usuario": {
                 "id": registro["id"],
                 "nome": registro["nome"],
-                "usuario": registro["usuario"],
+                "email": registro["email"],
                 "perfil": registro["perfil"]
             }
         }), 200
@@ -643,6 +731,7 @@ def login():
         return jsonify({
             "erro": "Nao foi possivel realizar o login."
         }), 500
+
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)

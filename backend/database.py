@@ -90,14 +90,22 @@ def inicializar_banco():
         """)
 
         # Usuarios ficticios para autenticacao do prototipo
+       
+        # Usuarios para autenticacao do Synapstria
         conexao.execute("""
             CREATE TABLE IF NOT EXISTS usuarios (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nome TEXT NOT NULL,
-                usuario TEXT NOT NULL UNIQUE,
+                email TEXT NOT NULL UNIQUE,
                 senha_hash TEXT NOT NULL,
                 perfil TEXT NOT NULL
-                    CHECK (perfil IN ('setor', 'tecnico')),
+                    CHECK (
+                        perfil IN (
+                            'colaborador',
+                            'ti',
+                            'administrador'
+                        )
+                    ),
                 ativo INTEGER NOT NULL DEFAULT 1,
                 criado_em TEXT NOT NULL
                     DEFAULT (datetime('now', 'localtime'))
