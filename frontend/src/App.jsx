@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import "./App.css";
 import PainelTI from "./PainelTI";
+import Usuarios from "./Usuarios";
 
 const API = "http://localhost:5000";
 
@@ -52,6 +53,7 @@ function App() {
   const [setorAtendimento, setSetorAtendimento] = useState("");
 
   const podeAcessarPainel = usuario?.perfil === "ti" || usuario?.perfil === "administrador";
+  const podeGerenciarUsuarios = usuario?.perfil === "administrador";
 
   useEffect(() => {
     let ativo = true;
@@ -297,9 +299,14 @@ function App() {
         {podeAcessarPainel && (
           <button type="button" className={pagina === "painel" ? "ativo" : ""} onClick={() => setPagina("painel")}>Painel de TI</button>
         )}
+        {podeGerenciarUsuarios && (
+          <button type="button" className={pagina === "usuarios" ? "ativo" : ""} onClick={() => setPagina("usuarios")}>Usuários</button>
+        )}
       </nav>
 
-      {pagina === "painel" && podeAcessarPainel ? (
+      {pagina === "usuarios" && podeGerenciarUsuarios ? (
+        <Usuarios usuarioAtual={usuario} aoExpirarSessao={() => { setUsuario(null); setErroLogin("Sua sessão expirou. Entre novamente."); }} />
+      ) : pagina === "painel" && podeAcessarPainel ? (
         <PainelTI />
       ) : (
         <main className="chat">

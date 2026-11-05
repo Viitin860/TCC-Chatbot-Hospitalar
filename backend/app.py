@@ -5,7 +5,7 @@ from functools import wraps
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, session, g
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 from flask_cors import CORS
 from google import genai
 from google.genai import types
@@ -731,6 +731,137 @@ def login():
         return jsonify({
             "erro": "Nao foi possivel realizar o login."
         }), 500
+
+
+
+# Gerenciamento de usuarios: acesso exclusivo do administrador.
+@app.route("/usuarios", methods=["GET"])
+@exigir_perfis("administrador")
+def listar_usuarios():
+    try:
+        with conectar() as conexao:
+            registros = conexao.execute(
+                """
+                SELECT id, nome, email, perfil, ativo, criado_em
+                FROM usuarios
+                ORDER BY id
+                """
+            ).fetchall()
+        return jsonify({
+            "total": len(registros),
+            "usuarios": [dict(registro) for registro in registros]
+        })
+    except sqlite3.Error:
+        app.logger.exception("Erro ao listar usuarios")
+        return jsonify({"erro": "Nao foi possivel listar usuarios."}), 500
+
+
+@app.route("/usuarios", methods=["POST"])
+@exigir_perfis("administrador")
+def cadastrar_usuario():
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict):
+        return jsonify({"erro": "Envie um JSON valido."}), 400
+
+    nome = dados.get("nome")
+    email = dados.get("email")
+    senha = dados.get("senha")
+    perfil = dados.get("perfil")
+
+    if not texto_valido(nome, 100):
+        return jsonify({"erro": "Informe um nome valido (ate 100 caracteres)."}), 400
+    if not texto_valido(email, 254) or "@" not in email.strip():
+        return jsonify({"erro": "Informe um email valido."}), 400
+    if not isinstance(senha, str) or not 8 <= len(senha) <= 1024:
+        return jsonify({"erro": "A senha deve ter entre 8 e 1024 caracteres."}), 400
+    if perfil not in PERFIS:
+        return jsonify({"erro": "Perfil invalido."}), 400
+
+    email = email.strip().lower()
+    nome = nome.strip()
+    try:
+        with conectar() as conexao:
+            cursor = conexao.execute(
+                """
+                INSERT INTO usuarios (nome, email, senha_hash, perfil, ativo)
+                VALUES (?, ?, ?, ?, 1)
+                """,
+                (nome, email, generate_password_hash(senha), perfil)
+            )
+            usuario_id = cursor.lastrowid
+            conexao.commit()
+        return jsonify({
+            "mensagem": "Usuario cadastrado com sucesso.",
+            "usuario": {
+                "id": usuario_id, "nome": nome, "email": email,
+                "perfil": perfil, "ativo": 1
+            }
+        }), 201
+    except sqlite3.IntegrityError:
+        return jsonify({"erro": "Este email ja esta cadastrado."}), 409
+    except sqlite3.Error:
+        app.logger.exception("Erro ao cadastrar usuario")
+        return jsonify({"erro": "Nao foi possivel cadastrar o usuario."}), 500
+
+
+@app.route("/usuarios/<int:usuario_id>", methods=["PATCH"])
+@exigir_perfis("administrador")
+def atualizar_usuario(usuario_id):
+    dados = request.get_json(silent=True)
+    if not isinstance(dados, dict):
+        return jsonify({"erro": "Envie um JSON valido."}), 400
+    if not dados or any(chave not in ("perfil", "ativo") for chave in dados):
+        return jsonify({"erro": "Informe perfil e/ou ativo."}), 400
+    if "perfil" in dados and dados["perfil"] not in PERFIS:
+        return jsonify({"erro": "Perfil invalido."}), 400
+    if "ativo" in dados and type(dados["ativo"]) is not bool:
+        return jsonify({"erro": "Ativo deve ser true ou false."}), 400
+
+    try:
+        with conectar() as conexao:
+            # Bloqueio de escrita evita que duas alteracoes removam
+            # simultaneamente os ultimos administradores ativos.
+            conexao.execute("BEGIN IMMEDIATE")
+            atual = conexao.execute(
+                "SELECT id, perfil, ativo FROM usuarios WHERE id = ?",
+                (usuario_id,)
+            ).fetchone()
+            if atual is None:
+                return jsonify({"erro": "Usuario nao encontrado."}), 404
+
+            novo_perfil = dados.get("perfil", atual["perfil"])
+            novo_ativo = int(dados["ativo"]) if "ativo" in dados else atual["ativo"]
+
+            if (atual["perfil"] == "administrador" and atual["ativo"] == 1
+                    and (novo_perfil != "administrador" or novo_ativo != 1)):
+                quantidade = conexao.execute(
+                    "SELECT COUNT(*) FROM usuarios WHERE perfil = 'administrador' AND ativo = 1"
+                ).fetchone()[0]
+                if quantidade <= 1:
+                    return jsonify({
+                        "erro": "Nao e permitido remover o ultimo administrador ativo."
+                    }), 409
+
+            conexao.execute(
+                "UPDATE usuarios SET perfil = ?, ativo = ? WHERE id = ?",
+                (novo_perfil, novo_ativo, usuario_id)
+            )
+            atualizado = conexao.execute(
+                """
+                SELECT id, nome, email, perfil, ativo, criado_em
+                FROM usuarios WHERE id = ?
+                """,
+                (usuario_id,)
+            ).fetchone()
+            conexao.commit()
+
+        return jsonify({
+            "mensagem": "Usuario atualizado com sucesso.",
+            "usuario": dict(atualizado)
+        })
+    except sqlite3.Error:
+        app.logger.exception("Erro ao atualizar usuario")
+        return jsonify({"erro": "Nao foi possivel atualizar o usuario."}), 500
 
 
 if __name__ == "__main__":
