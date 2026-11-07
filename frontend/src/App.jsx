@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import "./App.css";
 import PainelTI from "./PainelTI";
@@ -33,6 +33,24 @@ async function requisicaoAPI(caminho, { method = "GET", corpo } = {}) {
   return dados;
 }
 
+function Icone({ tipo, tamanho = 20 }) {
+  const caminhos = {
+    cerebro: <><path d="M12 18V5a3 3 0 0 0-5.8-1.1A4 4 0 0 0 4 10a4 4 0 0 0 1 7.4A3.5 3.5 0 0 0 12 18Z"/><path d="M12 18V5a3 3 0 0 1 5.8-1.1A4 4 0 0 1 20 10a4 4 0 0 1-1 7.4A3.5 3.5 0 0 1 12 18Z"/><path d="M8 8l2 2-2 2M16 8l-2 2 2 2M12 13h-2M12 13h2"/></>,
+    chat: <><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8A8.5 8.5 0 0 1 12.5 20a8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/></>,
+    painel: <><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></>,
+    usuarios: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></>,
+    enviar: <><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></>,
+    check: <><path d="m20 6-11 11-5-5"/></>,
+    relogio: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
+    sair: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></>,
+  };
+  return <svg aria-hidden="true" width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{caminhos[tipo]}</svg>;
+}
+
+function MarcaSynapstria() {
+  return <div className="marca-synapstria"><div className="logo"><Icone tipo="cerebro" tamanho={29} /></div><div className="marca-textos"><h1>Synapstria</h1><p>Sistema Inteligente de Suporte Hospitalar</p></div></div>;
+}
+
 function App() {
   const [usuario, setUsuario] = useState(null);
   const [verificandoSessao, setVerificandoSessao] = useState(true);
@@ -51,6 +69,15 @@ function App() {
   const [finalizado, setFinalizado] = useState(false);
   const [descricaoInicial, setDescricaoInicial] = useState("");
   const [setorAtendimento, setSetorAtendimento] = useState("");
+  const mensagensRef = useRef(null);
+
+  useEffect(() => {
+    if (pagina !== "chatbot" || !usuario) return;
+    const area = mensagensRef.current;
+    if (area) {
+      area.scrollTo({ top: area.scrollHeight, behavior: "smooth" });
+    }
+  }, [mensagens, carregando, pagina, usuario]);
 
   const podeAcessarPainel = usuario?.perfil === "ti" || usuario?.perfil === "administrador";
   const podeGerenciarUsuarios = usuario?.perfil === "administrador";
@@ -259,8 +286,7 @@ function App() {
     return (
       <div className="app">
         <header className="cabecalho">
-          <div className="logo">S</div>
-          <div><h1>Synapstria</h1><p>Sistema Inteligente de Suporte Hospitalar</p></div>
+          <MarcaSynapstria />
         </header>
         <main style={{ width: "min(420px, calc(100% - 32px))", margin: "60px auto", padding: 28, borderRadius: 16, background: "#ffffff", boxShadow: "0 10px 35px rgba(12, 35, 58, .12)", color: "#15344b" }}>
           <h2 style={{ marginTop: 0 }}>Acessar o Synapstria</h2>
@@ -282,25 +308,22 @@ function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app ${pagina === "chatbot" ? "app-chatbot" : ""}`}>
       <header className="cabecalho">
-        <div className="logo">S</div>
-        <div><h1>Synapstria</h1><p>Sistema Inteligente de Suporte Hospitalar</p></div>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-          <span style={{ fontSize: 14 }}>{usuario.nome} ({usuario.perfil})</span>
-          <button type="button" onClick={fazerLogout} disabled={saindo || carregando} style={{ padding: "8px 14px", borderRadius: 8, cursor: "pointer" }}>
-            {saindo ? "Saindo..." : "Sair"}
-          </button>
+        <MarcaSynapstria />
+        <div className="cabecalho-conta">
+          <div className="usuario-identificacao"><span className="usuario-avatar" aria-hidden="true">{usuario.nome?.trim()?.charAt(0)?.toUpperCase() || "U"}</span><div><span className="usuario-nome">{usuario.nome}</span><span className="usuario-perfil">{usuario.perfil}</span></div></div>
+          <button className="botao-sair" type="button" onClick={fazerLogout} disabled={saindo || carregando}><Icone tipo="sair" tamanho={17} />{saindo ? "Saindo..." : "Sair"}</button>
         </div>
       </header>
 
-      <nav className="navegacao">
-        <button type="button" className={pagina === "chatbot" ? "ativo" : ""} onClick={() => setPagina("chatbot")}>Chatbot</button>
+      <nav className="navegacao" aria-label="Navegação principal">
+        <button type="button" className={pagina === "chatbot" ? "ativo" : ""} aria-current={pagina === "chatbot" ? "page" : undefined} onClick={() => setPagina("chatbot")}><Icone tipo="chat" tamanho={18} />Chatbot</button>
         {podeAcessarPainel && (
-          <button type="button" className={pagina === "painel" ? "ativo" : ""} onClick={() => setPagina("painel")}>Painel de TI</button>
+          <button type="button" className={pagina === "painel" ? "ativo" : ""} aria-current={pagina === "painel" ? "page" : undefined} onClick={() => setPagina("painel")}><Icone tipo="painel" tamanho={18} />Painel de TI</button>
         )}
         {podeGerenciarUsuarios && (
-          <button type="button" className={pagina === "usuarios" ? "ativo" : ""} onClick={() => setPagina("usuarios")}>Usuários</button>
+          <button type="button" className={pagina === "usuarios" ? "ativo" : ""} aria-current={pagina === "usuarios" ? "page" : undefined} onClick={() => setPagina("usuarios")}><Icone tipo="usuarios" tamanho={18} />Usuários</button>
         )}
       </nav>
 
@@ -309,38 +332,64 @@ function App() {
       ) : pagina === "painel" && podeAcessarPainel ? (
         <PainelTI />
       ) : (
-        <main className="chat">
+        <main className="chat" aria-label="Atendimento inteligente">
+          <div className="chat-topo">
+            <span className="chat-topo-icone"><Icone tipo="cerebro" tamanho={23} /></span>
+            <div className="chat-topo-textos">
+              <h2>Assistente virtual</h2>
+              <p>Suporte inteligente para sua equipe hospitalar</p>
+            </div>
+            <span className="chat-status"><span className="chat-status-ponto" /> IA disponível</span>
+          </div>
+
           <div className="identificacao-setor">
             <label htmlFor="setor">Setor hospitalar</label>
             <input id="setor" type="text" placeholder="Ex.: Recepção, Enfermagem, Farmácia" value={setor} onChange={(evento) => setSetor(evento.target.value)} maxLength={100} disabled={carregando || atendimentoId !== null} />
           </div>
 
-          <div className="mensagens">
+          <div className="mensagens" ref={mensagensRef} role="log" aria-label="Histórico da conversa">
             {mensagens.map((mensagem) => (
-              <div key={mensagem.id} className={`mensagem ${mensagem.autor}`}>
-                {mensagem.autor === "bot" ? <ReactMarkdown>{mensagem.texto}</ReactMarkdown> : mensagem.texto}
+              <div key={mensagem.id} className={`mensagem-linha ${mensagem.autor}`}>
+                {mensagem.autor === "bot" && <span className="mensagem-avatar" aria-hidden="true"><Icone tipo="cerebro" tamanho={17} /></span>}
+                <div className={`mensagem ${mensagem.autor}`}>
+                  <span className="mensagem-remetente">{mensagem.autor === "bot" ? "Synapstria IA" : "Você"}</span>
+                  <div className="mensagem-conteudo">
+                    {mensagem.autor === "bot" ? <ReactMarkdown>{mensagem.texto}</ReactMarkdown> : mensagem.texto}
+                  </div>
+                </div>
               </div>
             ))}
-            {carregando && <div className="mensagem bot digitando">Processando atendimento...</div>}
+            {carregando && (
+              <div className="mensagem-linha bot" role="status">
+                <span className="mensagem-avatar" aria-hidden="true"><Icone tipo="cerebro" tamanho={17} /></span>
+                <div className="mensagem bot digitando">
+                  <span className="mensagem-remetente">Synapstria IA</span>
+                  <span className="digitando-indicador" aria-label="Processando atendimento"><i /><i /><i /></span>
+                  <span className="digitando-texto">Processando atendimento...</span>
+                </div>
+              </div>
+            )}
           </div>
 
           {aguardandoDecisao && !finalizado && (
             <div className="acoes-resolucao">
-              <button type="button" className="botao-resolvido" disabled={carregando} onClick={() => finalizarAtendimento("Resolvido pela IA")}>Sim, resolveu!</button>
-              <button type="button" className="botao-chamado" disabled={carregando} onClick={() => finalizarAtendimento("Encaminhado para TI")}>Não resolveu, abrir chamado</button>
+              <button type="button" className="botao-resolvido" disabled={carregando} onClick={() => finalizarAtendimento("Resolvido pela IA")}><Icone tipo="check" tamanho={18} /> Sim, resolveu!</button>
+              <button type="button" className="botao-chamado" disabled={carregando} onClick={() => finalizarAtendimento("Encaminhado para TI")}><Icone tipo="painel" tamanho={18} /> Não resolveu, abrir chamado</button>
             </div>
           )}
 
           {finalizado && (
             <div className="acoes-resolucao">
-              <button type="button" className="botao-novo" onClick={novoAtendimento}>Iniciar novo atendimento</button>
+              <button type="button" className="botao-novo" onClick={novoAtendimento}><Icone tipo="chat" tamanho={18} /> Iniciar novo atendimento</button>
             </div>
           )}
 
           <form className="formulario" onSubmit={enviarMensagem}>
-            <input type="text" placeholder={finalizado ? "Atendimento finalizado" : "Descreva seu problema de TI..."} value={entrada} onChange={(evento) => setEntrada(evento.target.value)} disabled={carregando || finalizado} maxLength={2000} />
-            <button type="submit" disabled={!entrada.trim() || carregando || finalizado}>{carregando ? "Aguarde..." : "Enviar"}</button>
+            <label className="sr-only" htmlFor="entrada-chat">Mensagem para o assistente</label>
+            <input id="entrada-chat" type="text" placeholder={finalizado ? "Atendimento finalizado" : "Descreva seu problema de TI..."} value={entrada} onChange={(evento) => setEntrada(evento.target.value)} disabled={carregando || finalizado} maxLength={2000} />
+            <button type="submit" disabled={!entrada.trim() || carregando || finalizado}><Icone tipo="enviar" tamanho={17} />{carregando ? "Aguarde..." : "Enviar"}</button>
           </form>
+          <p className="chat-aviso">A IA pode cometer erros. Para situações críticas, contate a equipe de TI.</p>
         </main>
       )}
       <footer className="rodape">Protótipo acadêmico — Suporte de TI Hospitalar</footer>

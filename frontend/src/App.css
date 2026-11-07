@@ -1,329 +1,261 @@
+/* Synapstria — identidade visual: azul-marinho, turquesa e branco */
 
-* {
-  box-sizing: border-box;
+* { box-sizing: border-box; }
+:root { font-family: Arial, sans-serif; }
+body { margin: 0; }
+.app { min-height: 100vh; display: flex; flex-direction: column; background: #f1f5f9; color: #1e293b; font-family: Arial, sans-serif; }
+
+/* Cabeçalho */
+.cabecalho { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; padding: 18px clamp(16px, 4vw, 48px); background: linear-gradient(115deg, #0d2943, #123d5c); color: #fff; box-shadow: 0 4px 18px rgba(13,41,67,.14); }
+.marca-synapstria { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.logo { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 54px; height: 54px; border-radius: 15px; background: linear-gradient(145deg, #1198a8, #087f8c); color: #fff; box-shadow: inset 0 1px 0 #ffffff30, 0 5px 12px #00000020; }
+.marca-textos { min-width: 0; }
+.cabecalho h1 { margin: 0; font-size: clamp(21px, 2.2vw, 25px); letter-spacing: -.5px; }
+.cabecalho p { margin: 4px 0 0; font-size: 13px; line-height: 1.35; color: #c4dce7; }
+.cabecalho-conta { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-left: auto; }
+.usuario-identificacao { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.usuario-avatar { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: #ffffff20; border: 1px solid #ffffff40; font-weight: 700; }
+.usuario-identificacao > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.usuario-nome { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.usuario-perfil { font-size: 12px; color: #c4dce7; text-transform: capitalize; }
+.botao-sair { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 13px; border: 1px solid #ffffff55; border-radius: 9px; background: #ffffff12; color: white; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .2s; }
+.botao-sair:hover:not(:disabled) { background: #ffffff2c; }
+.botao-sair:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Navegação principal */
+.navegacao { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; width: 100%; padding: 17px 16px 7px; }
+.navegacao button { display: inline-flex; justify-content: center; align-items: center; gap: 9px; padding: 11px 22px; border: 1px solid #cadce5; border-radius: 10px; background: #fff; color: #31566e; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 7px #0d294309; transition: background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease; }
+.navegacao button:hover:not(.ativo) { border-color: #087f8c; color: #087f8c; background: #f3fcfd; }
+.navegacao button.ativo { background: #087f8c; color: #fff; border-color: #087f8c; box-shadow: 0 4px 12px #087f8c33; }
+.navegacao button:focus-visible, .botao-sair:focus-visible { outline: 3px solid #59d7e2; outline-offset: 3px; }
+
+/* Chatbot: preserva as classes e comportamentos existentes */
+.chat { display: flex; flex-direction: column; flex: 1; width: min(900px, calc(100% - 32px)); margin: 22px auto 28px; background: #fff; border: 1px solid #e3ebf0; border-radius: 16px; box-shadow: 0 4px 20px #00000012; overflow: hidden; min-height: 0; }
+.mensagens { display: flex; flex-direction: column; gap: 15px; flex: 1; padding: 25px; overflow-y: auto; }
+.mensagem { max-width: 75%; padding: 14px 18px; border-radius: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.mensagem.bot { align-self: flex-start; background: #e9f1f5; }
+.mensagem.usuario { align-self: flex-end; background: #0f4c81; color: white; }
+.mensagem p { margin: 0 0 10px; }
+.mensagem p:last-child { margin-bottom: 0; }
+.mensagem ul, .mensagem ol { padding-left: 22px; margin: 10px 0; }
+.mensagem li { margin-bottom: 6px; }
+.mensagem strong { font-weight: 700; }
+.formulario { display: flex; gap: 12px; padding: 20px; border-top: 1px solid #e2e8f0; }
+.formulario input { flex: 1; min-width: 0; padding: 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; }
+.formulario button { padding: 12px 25px; border: 0; border-radius: 10px; background: #0f4c81; color: white; cursor: pointer; font-size: 15px; }
+.formulario button:hover:not(:disabled) { background: #0a3559; }
+.formulario button:disabled { opacity: .5; cursor: not-allowed; }
+.rodape { text-align: center; padding: 12px; font-size: 12px; color: #64748b; }
+.digitando { color: #64748b; font-style: italic; animation: pulsar 1.4s ease-in-out infinite; }
+
+@keyframes pulsar { 0%,100% { opacity: .5; } 50% { opacity: 1; } }
+
+.identificacao-setor { display: flex; flex-direction: column; gap: 8px; padding: 14px 18px; border-bottom: 1px solid #e5e7eb; }
+.identificacao-setor label { font-size: 14px; font-weight: 600; color: #334155; }
+.identificacao-setor input { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; color: #0f172a; }
+.acoes-chamado { padding: 10px 18px; border-top: 1px solid #e5e7eb; }
+.botao-chamado { width: 100%; padding: 12px; border: 0; border-radius: 8px; background: #0f766e; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.botao-chamado:hover:not(:disabled) { background: #115e59; }
+.botao-chamado:disabled { opacity: .55; cursor: not-allowed; }
+.acoes-resolucao { display: flex; gap: 10px; padding: 12px 18px; border-top: 1px solid #e5e7eb; }
+.acoes-resolucao button { flex: 1; padding: 12px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.botao-resolvido { background: #15803d; color: #fff; }
+.botao-resolvido:hover:not(:disabled) { background: #166534; }
+.botao-novo { background: #2563eb; color: #fff; }
+.botao-novo:hover:not(:disabled) { background: #1d4ed8; }
+.acoes-resolucao button:disabled { opacity: .55; cursor: not-allowed; }
+
+@media (max-width: 640px) {
+  .cabecalho { padding: 15px 16px; }
+  .cabecalho-conta { margin-left: 0; width: 100%; justify-content: space-between; padding-top: 12px; border-top: 1px solid #ffffff25; }
+  .cabecalho p { font-size: 12px; }
+  .logo { width: 46px; height: 46px; }
+  .navegacao { gap: 8px; padding: 13px 12px; }
+  .navegacao button { flex: 1 1 auto; padding: 10px 12px; font-size: 13px; }
+  .chat { width: 100%; margin: 0; border-radius: 0; border-left: 0; border-right: 0; }
+  .mensagens { padding: 16px; }
+  .mensagem { max-width: 90%; }
+  .formulario { padding: 12px; }
+  .formulario button { padding: 12px 16px; }
+  .acoes-resolucao { flex-direction: column; }
 }
 
-.app {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: #f1f5f9;
-  color: #1e293b;
-  font-family: Arial, sans-serif;
+@media (prefers-reduced-motion: reduce) { .digitando { animation: none; } .navegacao button, .botao-sair { transition: none; } }
+
+
+
+/* Etapa 8.4 — chat com identidade visual aprimorada */
+.chat { min-height: 560px; max-height: min(780px, calc(100vh - 190px)); }
+.chat-topo { display:flex; align-items:center; gap:12px; padding:18px 22px; border-bottom:1px solid #e4edf2; background:linear-gradient(110deg,#f7fbfd,#fff); }
+.chat-topo-icone { display:grid; place-items:center; flex-shrink:0; width:43px; height:43px; border-radius:13px; background:#e1f5f6; color:#087f8c; }
+.chat-topo-textos { flex:1; min-width:0; }
+.chat-topo h2 { margin:0; font-size:17px; color:#153b55; }
+.chat-topo p { margin:4px 0 0; font-size:12px; color:#647b89; }
+.chat-status { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; color:#17734f; background:#e9f8ef; padding:7px 10px; border-radius:30px; font-size:12px; font-weight:700; }
+.chat-status-ponto { width:7px; height:7px; border-radius:50%; background:#25a56a; }
+.identificacao-setor { background:#fff; padding:14px 22px; }
+.identificacao-setor input:focus-visible, .formulario input:focus-visible { outline:2px solid #087f8c; outline-offset:1px; border-color:#087f8c; }
+.identificacao-setor input:disabled { background:#f4f7f9; color:#5a6c79; }
+.mensagens { background:#f8fbfd; gap:19px; padding:25px 22px; min-height:230px; scroll-behavior:smooth; }
+.mensagem-linha { display:flex; align-items:flex-end; gap:9px; max-width:100%; }
+.mensagem-linha.usuario { justify-content:flex-end; }
+.mensagem-avatar { display:grid; place-items:center; flex:0 0 31px; height:31px; border-radius:10px; background:#e0f3f5; color:#087f8c; border:1px solid #cce8eb; }
+.mensagem-linha .mensagem { max-width:min(76%,680px); padding:13px 16px; box-shadow:0 2px 9px #0d29430b; }
+.mensagem-linha .mensagem.bot { align-self:auto; background:#fff; border:1px solid #e1ebef; border-bottom-left-radius:5px; color:#243d50; }
+.mensagem-linha .mensagem.usuario { align-self:auto; background:linear-gradient(130deg,#0d547b,#087f8c); border-bottom-right-radius:5px; color:#fff; }
+.mensagem-remetente { display:block; margin-bottom:7px; font-size:11px; font-weight:800; letter-spacing:.02em; color:#087f8c; }
+.mensagem.usuario .mensagem-remetente { color:#c4f3f5; }
+.mensagem-conteudo { font-size:14px; line-height:1.65; }
+.mensagem-conteudo p:last-child { margin-bottom:0; }
+.mensagem-conteudo pre { max-width:100%; overflow:auto; }
+.digitando { animation:none; font-style:normal; }
+.digitando-indicador { display:inline-flex; gap:4px; align-items:center; margin-right:10px; vertical-align:middle; }
+.digitando-indicador i { display:block; width:6px; height:6px; border-radius:50%; background:#087f8c; animation:ponto-chat 1s ease-in-out infinite; }
+.digitando-indicador i:nth-child(2) { animation-delay:.15s; }
+.digitando-indicador i:nth-child(3) { animation-delay:.3s; }
+.digitando-texto { font-size:12px; color:#63798b; }
+
+@keyframes ponto-chat { 0%,60%,100% { transform:translateY(0); opacity:.45; } 30% { transform:translateY(-4px); opacity:1; } }
+
+.formulario { align-items:center; gap:10px; padding:16px 20px 9px; background:#fff; }
+.formulario input { background:#f8fbfd; border-color:#d3e0e7; }
+.formulario button { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-weight:700; background:#087f8c; min-height:47px; }
+.formulario button:hover:not(:disabled) { background:#066673; }
+.chat-aviso { margin:0; padding:3px 20px 14px; text-align:center; color:#82919e; font-size:11px; background:#fff; }
+.acoes-resolucao { background:#fff; }
+.acoes-resolucao button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; }
+.botao-chamado { background:#0f766e; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+@media (max-width:640px) {
+  .chat { min-height:calc(100dvh - 210px); max-height:none; }
+  .chat-topo { padding:14px 16px; }
+  .chat-status { font-size:0; padding:8px; }
+  .chat-status-ponto { width:9px; height:9px; }
+  .mensagem-linha .mensagem { max-width:calc(100% - 42px); }
+  .mensagens { padding:17px 12px; }
+  .formulario { padding:12px 12px 7px; }
+  .chat-aviso { padding:3px 12px 12px; }
 }
 
-.cabecalho {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 20px 30px;
-  background: #0f4c81;
-  color: white;
-}
+@media (prefers-reduced-motion:reduce) { .digitando-indicador i { animation:none; } .mensagens { scroll-behavior:auto; } }
 
-.logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: #ffffff;
-  color: #0f4c81;
-  font-size: 32px;
-  font-weight: bold;
-}
-
-.cabecalho h1 {
-  margin: 0;
-  font-size: 23px;
-}
-
-.cabecalho p {
-  margin: 5px 0 0;
-  font-size: 14px;
-  opacity: 0.85;
-}
-
-.chat {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  width: 100%;
-  max-width: 900px;
-  margin: 25px auto;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px #00000012;
-  overflow: hidden;
+/* Etapa 8.5 — chat com altura controlada e rolagem interna isolada */
+.app.app-chatbot {
+  height: 100dvh;
   min-height: 0;
+  overflow: hidden;
+  background: #e7eef3;
 }
 
-.mensagens {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  flex: 1;
-  padding: 25px;
+.app-chatbot .cabecalho,
+.app-chatbot .navegacao,
+.app-chatbot .rodape { flex-shrink: 0; }
+.app-chatbot .navegacao { padding-top: 12px; padding-bottom: 6px; }
+.app-chatbot .chat {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  margin: 10px auto 10px;
+  background: #edf4f7;
+  border: 1px solid #c7dbe4;
+  box-shadow: 0 12px 32px rgba(13, 41, 67, .12);
+}
+
+.app-chatbot .chat-topo {
+  background: linear-gradient(110deg, #e4f1f5, #edf7f8);
+  border-bottom-color: #cbdfe7;
+}
+
+.app-chatbot .identificacao-setor { background: #f1f7fa; border-bottom-color: #d1e0e8; }
+.app-chatbot .mensagens {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #e8f1f5;
 }
 
-.mensagem {
-  max-width: 75%;
-  padding: 14px 18px;
-  border-radius: 15px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
+.app-chatbot .mensagem-linha .mensagem.bot { background: #f9fcfd; border-color: #cddfe7; }
+.app-chatbot .formulario,
+.app-chatbot .chat-aviso,
+.app-chatbot .acoes-resolucao { background: #f1f7fa; flex-shrink: 0; }
+.app-chatbot .formulario { border-top-color: #d1e0e8; }
+.app-chatbot .rodape { padding: 5px 12px 9px; }
+
+@media (max-width: 640px) {
+  .app-chatbot .chat { width: 100%; margin: 0; border-radius: 0; border-left: 0; border-right: 0; }
+  .app-chatbot .navegacao { padding: 8px 10px; }
+  .app-chatbot .mensagens { min-height: 0; }
 }
 
-.mensagem.bot {
-  align-self: flex-start;
-  background: #e2e8f0;
-}
 
-.mensagem.usuario {
-  align-self: flex-end;
-  background: #0f4c81;
-  color: white;
-}
-
-.formulario {
-  display: flex;
-  gap: 12px;
-  padding: 20px;
-  border-top: 1px solid #e2e8f0;
-}
-
-.formulario input {
-  flex: 1;
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  font-size: 15px;
-}
-
-.formulario button {
-  padding: 12px 25px;
-  border: none;
-  border-radius: 10px;
-  background: #0f4c81;
-  color: white;
-  cursor: pointer;
-  font-size: 15px;
-}
-
-.formulario button:hover:not(:disabled) {
-  background: #0a3559;
-}
-
-.formulario button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.rodape {
-  text-align: center;
-  padding: 12px;
-  font-size: 12px;
-  color: #64748b;
-}
-
-@media (max-width: 600px) {
-  .chat {
-    margin: 0;
-    border-radius: 0;
-  }
-
-  .cabecalho {
-    padding: 15px;
-  }
-
-  .mensagem {
-    max-width: 90%;
-  }
-
-  .formulario {
-    padding: 12px;
-  }
-}
-/* Formatação das respostas da IA */
-
-.mensagem p {
-  margin: 0 0 10px;
-}
-
-.mensagem p:last-child {
-  margin-bottom: 0;
-}
-
-.mensagem ul,
-.mensagem ol {
-  padding-left: 22px;
-  margin: 10px 0;
-}
-
-.mensagem li {
-  margin-bottom: 6px;
-}
-
-.mensagem strong {
-  font-weight: 700;
-}
-
-/* Indicador de carregamento */
-
-.digitando {
-  color: #64748b;
-  font-style: italic;
-  animation: pulsar 1.4s ease-in-out infinite;
-}
-
-@keyframes pulsar {
-  0%, 100% {
-    opacity: 0.5;
-  }
-
-  50% {
-    opacity: 1;
-  }
-}
-
-/* Identificacao do setor hospitalar */
-.identificacao-setor {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 18px;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.identificacao-setor label {
-  font-size: 14px;
-  font-weight: 600;
-  color: #334155;
-}
-
-.identificacao-setor input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 11px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 14px;
-  background: #ffffff;
-  color: #0f172a;
-}
-
-/* Area de abertura de chamados */
-.acoes-chamado {
-  padding: 10px 18px;
-  border-top: 1px solid #e5e7eb;
-}
-
-.botao-chamado {
-  width: 100%;
-  padding: 12px;
-  border: none;
-  border-radius: 8px;
-  background: #0f766e;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.botao-chamado:hover:not(:disabled) {
-  background: #115e59;
-}
-
-.botao-chamado:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* Opcoes de resolucao do atendimento */
-.acoes-resolucao {
-  display: flex;
+/* Etapa 8.6 — mais espaço útil para leitura no chatbot */
+/* Os ajustes abaixo são restritos à página do chatbot. */
+.app.app-chatbot .cabecalho {
+  padding-top: 10px;
+  padding-bottom: 10px;
   gap: 10px;
-  padding: 12px 18px;
-  border-top: 1px solid #e5e7eb;
+}
+.app-chatbot .logo { width: 43px; height: 43px; border-radius: 12px; }
+.app-chatbot .cabecalho h1 { font-size: 21px; }
+.app-chatbot .cabecalho p { margin-top: 2px; font-size: 12px; }
+.app-chatbot .cabecalho-conta { gap: 9px; }
+.app-chatbot .usuario-avatar { width: 31px; height: 31px; }
+.app-chatbot .botao-sair { padding: 8px 10px; }
+
+.app-chatbot .navegacao {
+  padding: 7px 12px 4px;
+  gap: 8px;
+}
+.app-chatbot .navegacao button { padding: 8px 16px; }
+
+.app-chatbot .chat { margin: 5px auto 5px; }
+.app-chatbot .chat-topo { padding: 9px 16px; gap: 10px; }
+.app-chatbot .chat-topo-icone { width: 35px; height: 35px; border-radius: 10px; }
+.app-chatbot .chat-topo h2 { font-size: 15px; }
+.app-chatbot .chat-topo p { margin-top: 2px; }
+.app-chatbot .chat-status { padding: 5px 9px; }
+
+.app-chatbot .identificacao-setor { gap: 5px; padding: 8px 16px; }
+.app-chatbot .identificacao-setor label { font-size: 12px; }
+.app-chatbot .identificacao-setor input { padding: 9px 11px; }
+
+.app-chatbot .mensagens {
+  padding: 18px 20px;
+  gap: 14px;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.app-chatbot .mensagem-conteudo { font-size: 14px; line-height: 1.6; }
+.app-chatbot .acoes-resolucao { gap: 8px; padding: 8px 16px; }
+.app-chatbot .acoes-resolucao button { min-height: 39px; padding: 9px 12px; }
+.app-chatbot .formulario { padding: 8px 16px 4px; }
+.app-chatbot .formulario input { padding: 10px 12px; }
+.app-chatbot .formulario button { min-height: 42px; padding: 9px 16px; }
+.app-chatbot .chat-aviso { padding: 2px 12px 6px; font-size: 10px; }
+.app-chatbot .rodape { display: none; }
+
+/* Em janelas baixas, evita esmagar o histórico até ficar ilegível.
+   A página pode rolar nessa situação, preservando a área de leitura. */
+@media (max-height: 680px) and (min-width: 641px) {
+  .app.app-chatbot { height: auto; min-height: 100dvh; overflow: visible; }
+  .app-chatbot .chat { flex: 0 0 auto; height: 520px; min-height: 520px; }
+  .app-chatbot .mensagens { min-height: 220px; }
 }
 
-.acoes-resolucao button {
-  flex: 1;
-  padding: 12px;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.botao-resolvido {
-  background: #15803d;
-  color: #ffffff;
-}
-
-.botao-resolvido:hover:not(:disabled) {
-  background: #166534;
-}
-
-.botao-novo {
-  background: #2563eb;
-  color: #ffffff;
-}
-
-.botao-novo:hover:not(:disabled) {
-  background: #1d4ed8;
-}
-
-.acoes-resolucao button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-@media (max-width: 600px) {
-  .acoes-resolucao {
-    flex-direction: column;
-  }
-}
-
-/* Navegação entre Chatbot e Painel de TI */
-
-.navegacao {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-  padding: 18px 16px;
-  width: 100%;
-}
-
-.navegacao button {
-  padding: 12px 28px;
-  border: 1px solid #087f8c;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #087f8c;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.navegacao button.ativo {
-  background: #087f8c;
-  color: #ffffff;
-}
-
-.navegacao button:hover {
-  opacity: 0.85;
-}
-
-@media (max-width: 480px) {
-  .navegacao button {
-    flex: 1;
-    padding: 12px;
-  }
+@media (max-width: 640px) {
+  .app.app-chatbot { height: auto; min-height: 100dvh; overflow: visible; }
+  .app-chatbot .cabecalho { padding: 10px 12px; }
+  .app-chatbot .cabecalho-conta { padding-top: 8px; }
+  .app-chatbot .navegacao { padding: 7px 9px; }
+  .app-chatbot .navegacao button { padding: 8px 9px; }
+  .app-chatbot .chat { height: max(520px, calc(100dvh - 180px)); min-height: 520px; }
+  .app-chatbot .chat-topo { padding: 9px 12px; }
+  .app-chatbot .identificacao-setor { padding: 8px 12px; }
+  .app-chatbot .mensagens { padding: 14px 12px; }
+  .app-chatbot .acoes-resolucao { padding: 8px 12px; }
+  .app-chatbot .formulario { padding: 8px 12px 4px; }
 }
