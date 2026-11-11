@@ -204,7 +204,11 @@ function PainelTI() {
                 <tr key={chamado.id}>
                   <td><strong>{formatarProtocolo(chamado.id)}</strong></td>
                   <td>{chamado.setor}</td>
-                  <td>{chamado.descricao}</td>
+                  <td>
+                    <div className="descricao-resumida" title={chamado.descricao}>
+                      {chamado.descricao}
+                    </div>
+                  </td>
                   <td>{chamado.categoria}</td>
                   <td>
                     <span className={`prioridade prioridade-${String(chamado.prioridade).toLowerCase()}`}>

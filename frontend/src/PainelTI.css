@@ -190,3 +190,15 @@
 @media (prefers-reduced-motion: reduce) {
   .painel-toast { animation: none; }
 }
+
+/* Implementação 2/11 — descrição resumida na tabela */
+.tabela-chamados .descricao-resumida {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  max-width: 320px;
+  line-height: 1.5;
+}
