@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./PainelTI.css";
+import { formatarProtocolo } from "./protocolo";
 
 const API = "http://localhost:5000";
 
@@ -88,10 +89,6 @@ function PainelTI() {
   useEffect(() => {
     carregarChamados();
   }, []);
-
-  function formatarProtocolo(id) {
-    return `#${String(id).padStart(4, "0")}`;
-  }
 
   function gerenciarChamado(chamado) {
     if (salvando) return;

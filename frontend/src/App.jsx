@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import "./App.css";
 import PainelTI from "./PainelTI";
+import { formatarProtocolo } from "./protocolo";
 import Usuarios from "./Usuarios";
 
 const API = "http://localhost:5000";
@@ -239,11 +240,11 @@ function App() {
             "Nenhum chamado foi encaminhado para a equipe de TI."
         );
       } else {
-        const protocolo = String(dados.chamado_id).padStart(4, "0");
+        const protocolo = formatarProtocolo(dados.chamado_id);
         adicionarMensagem(
           "bot",
           "📋 **Chamado aberto com sucesso!**\n\n" +
-            `**Protocolo:** #${protocolo}\n\n` +
+            `**Protocolo:** ${protocolo}\n\n` +
             `**Setor:** ${setorAtendimento}\n\n` +
             `**Problema:** ${descricaoInicial}\n\n` +
             "**Status:** Aberto\n\n" +
