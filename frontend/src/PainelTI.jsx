@@ -192,7 +192,7 @@ function PainelTI() {
             <thead>
               <tr>
                 <th>Protocolo</th><th>Setor</th><th>Descrição</th>
-                <th>Categoria</th><th>Prioridade</th><th>Nível</th>
+                <th>Categoria</th><th>Prioridade</th>
                 <th>Status</th><th>Ações</th>
               </tr>
             </thead>
@@ -212,7 +212,6 @@ function PainelTI() {
                       {chamado.prioridade}
                     </span>
                   </td>
-                  <td>{chamado.nivel}</td>
                   <td>{chamado.status}</td>
                   <td>
                     <button
@@ -234,6 +233,8 @@ function PainelTI() {
           <h3>Gerenciar chamado {formatarProtocolo(chamadoSelecionado.id)}</h3>
           <p><strong>Setor:</strong> {chamadoSelecionado.setor}</p>
           <p><strong>Problema:</strong> {chamadoSelecionado.descricao}</p>
+          <p><strong>Prioridade:</strong> {chamadoSelecionado.prioridade}</p>
+          <p><strong>Justificativa da prioridade:</strong> {chamadoSelecionado.justificativa_prioridade || "Não registrada (chamado anterior à triagem inteligente)."}</p>
           <form onSubmit={salvarAlteracoes}>
             <label htmlFor="status-chamado">Status do chamado</label>
             <select

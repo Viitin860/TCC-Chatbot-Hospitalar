@@ -11,7 +11,7 @@ from google import genai
 from google.genai import types
 
 from database import conectar, inicializar_banco
-from classificador import classificar_chamado
+from classificador import classificar_chamado, contingencia
 
 
 load_dotenv()
@@ -177,7 +177,8 @@ def iniciar_atendimento():
             "erro": "Informe uma descricao valida."
         }), 400
 
-    classificacao = classificar_chamado(descricao)
+    # A triagem de prioridade acontece somente quando se solicita um chamado.
+    classificacao = contingencia(descricao)
 
     try:
         with conectar() as conexao:
@@ -362,6 +363,10 @@ def chat():
         }), 502
 
 
+def triagem_para_chamado(descricao):
+    return classificar_chamado(descricao, cliente=cliente, modelo=MODELO)
+
+
 @app.route(
     "/atendimentos/<int:atendimento_id>/finalizar",
     methods=["POST"]
@@ -380,6 +385,19 @@ def finalizar_atendimento(atendimento_id):
         return jsonify({
             "erro": "Resultado invalido."
         }), 400
+
+    classificacao = None
+    if resultado == "Encaminhado para TI":
+        with conectar() as conexao:
+            atendimento_previo = buscar_atendimento(conexao, atendimento_id)
+        if atendimento_previo is None:
+            return jsonify({"erro": "Atendimento nao encontrado."}), 404
+        if atendimento_previo["resultado"] != "Em atendimento":
+            return jsonify({"erro": "Atendimento ja finalizado."}), 409
+        classificacao = triagem_para_chamado(atendimento_previo["descricao"])
+        if not classificacao["pertence_ti"]:
+            return jsonify({"erro": "Solicitação fora do escopo da TI. " + classificacao["justificativa"],
+                            "fora_escopo": True}), 422
 
     try:
         with conectar() as conexao:
@@ -403,10 +421,6 @@ def finalizar_atendimento(atendimento_id):
             chamado_id = None
 
             if resultado == "Encaminhado para TI":
-                classificacao = classificar_chamado(
-                    atendimento["descricao"]
-                )
-
                 cursor = conexao.execute(
                     """
                     INSERT INTO chamados (
@@ -416,18 +430,22 @@ def finalizar_atendimento(atendimento_id):
                         prioridade,
                         nivel,
                         status,
-                        origem
+                        origem,
+                        justificativa_prioridade,
+                        origem_classificacao
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         atendimento["setor"],
                         atendimento["descricao"],
                         classificacao["categoria"],
                         classificacao["prioridade"],
-                        classificacao["nivel"],
+                        "",  # Campo legado preservado, sem N1/N2 para novos chamados
                         "Aberto",
-                        "Chatbot"
+                        "Chatbot",
+                        classificacao["justificativa"],
+                        classificacao["origem_classificacao"]
                     )
                 )
 
@@ -454,7 +472,9 @@ def finalizar_atendimento(atendimento_id):
             "mensagem": "Atendimento finalizado com sucesso.",
             "atendimento_id": atendimento_id,
             "resultado": resultado,
-            "chamado_id": chamado_id
+            "chamado_id": chamado_id,
+            "prioridade": classificacao["prioridade"] if classificacao else None,
+            "justificativa_prioridade": classificacao["justificativa"] if classificacao else None
         })
 
     except sqlite3.Error:
@@ -514,7 +534,10 @@ def criar_chamado():
             "erro": "Informe uma descricao valida."
         }), 400
 
-    classificacao = classificar_chamado(descricao)
+    classificacao = triagem_para_chamado(descricao.strip())
+    if not classificacao["pertence_ti"]:
+        return jsonify({"erro": "Solicitação fora do escopo da TI. " + classificacao["justificativa"],
+                        "fora_escopo": True}), 422
 
     try:
         with conectar() as conexao:
@@ -525,16 +548,20 @@ def criar_chamado():
                     descricao,
                     categoria,
                     prioridade,
-                    nivel
+                    nivel,
+                    justificativa_prioridade,
+                    origem_classificacao
                 )
-                VALUES (?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     setor.strip(),
                     descricao.strip(),
                     classificacao["categoria"],
                     classificacao["prioridade"],
-                    classificacao["nivel"]
+                    "",
+                    classificacao["justificativa"],
+                    classificacao["origem_classificacao"]
                 )
             )
 
@@ -544,6 +571,8 @@ def criar_chamado():
         return jsonify({
             "mensagem": "Chamado registrado com sucesso!",
             "id": chamado_id,
+            "prioridade": classificacao["prioridade"],
+            "justificativa_prioridade": classificacao["justificativa"],
             "status": "Aberto"
         }), 201
 

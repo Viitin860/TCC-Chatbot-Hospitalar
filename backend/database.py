@@ -36,6 +36,13 @@ def inicializar_banco():
             )
         """)
 
+        # Migracao aditiva: preserva todos os chamados e o campo nivel legado.
+        colunas = {linha["name"] for linha in conexao.execute("PRAGMA table_info(chamados)")}
+        if "justificativa_prioridade" not in colunas:
+            conexao.execute("ALTER TABLE chamados ADD COLUMN justificativa_prioridade TEXT")
+        if "origem_classificacao" not in colunas:
+            conexao.execute("ALTER TABLE chamados ADD COLUMN origem_classificacao TEXT")
+
         # Cada atendimento representa uma tentativa de suporte
         # com ajuda da inteligencia artificial
         conexao.execute("""

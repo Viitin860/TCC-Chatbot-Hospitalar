@@ -256,7 +256,9 @@ function App() {
     } catch (erro) {
       console.error("Erro ao finalizar atendimento:", erro);
       if (erro.status !== 401) {
-        adicionarMensagem("bot", "Não foi possível confirmar a finalização. Verifique a conexão e tente novamente.");
+        adicionarMensagem("bot", erro.status === 422
+          ? `⚠️ **Chamado não aberto.** ${erro.message}`
+          : `Não foi possível confirmar a finalização. ${erro.message || "Verifique a conexão e tente novamente."}`);
         setAguardandoDecisao(true);
       }
     } finally {
