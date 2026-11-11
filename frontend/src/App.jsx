@@ -284,12 +284,14 @@ function App() {
 
   if (!usuario) {
     return (
-      <div className="app">
+      <div className="app app-login">
         <header className="cabecalho">
           <MarcaSynapstria />
         </header>
-        <main style={{ width: "min(420px, calc(100% - 32px))", margin: "60px auto", padding: 28, borderRadius: 16, background: "#ffffff", boxShadow: "0 10px 35px rgba(12, 35, 58, .12)", color: "#15344b" }}>
-          <h2 style={{ marginTop: 0 }}>Acessar o Synapstria</h2>
+        <div className="login-area">
+        <main className="login-cartao">
+          <div className="login-marca" aria-hidden="true"><div className="logo"><Icone tipo="cerebro" tamanho={32} /></div></div>
+          <h2>Acessar o Synapstria</h2>
           <p>Entre com seu e-mail institucional e sua senha.</p>
           <form onSubmit={fazerLogin} style={{ display: "grid", gap: 12 }}>
             <label htmlFor="email-login">E-mail</label>
@@ -302,6 +304,7 @@ function App() {
             </button>
           </form>
         </main>
+        </div>
         <footer className="rodape">Protótipo acadêmico — Suporte de TI Hospitalar</footer>
       </div>
     );
