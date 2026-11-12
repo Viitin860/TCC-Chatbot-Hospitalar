@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatarProtocolo } from "./protocolo";
+import FiltrosChamados, { aplicarFiltros } from "./FiltrosChamados";
 import "./MeusChamados.css";
 
 const API = "http://localhost:5000";
@@ -18,6 +19,7 @@ export default function MeusChamados() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [selecionado, setSelecionado] = useState(null);
+  const [filtros, setFiltros] = useState({ status: "Todos", inicio: "", fim: "" });
   const detalheRef = useRef(null);
 
   useEffect(() => {
@@ -58,7 +60,8 @@ export default function MeusChamados() {
     return () => controle.abort();
   }, [carregar]);
 
-  const detalhe = chamados.find((item) => item.id === selecionado);
+  const chamadosFiltrados = aplicarFiltros(chamados, filtros);
+  const detalhe = chamadosFiltrados.find((item) => item.id === selecionado);
   const contar = (status) => chamados.filter((item) => item.status === status).length;
 
   return (
@@ -74,16 +77,20 @@ export default function MeusChamados() {
         <div><span>Em andamento</span><strong>{contar("Em andamento")}</strong></div>
         <div><span>Resolvidos</span><strong>{contar("Resolvido")}</strong></div>
       </div>
+      <FiltrosChamados filtros={filtros} aoAlterar={setFiltros} total={chamados.length} exibidos={chamadosFiltrados.length} />
       {erro && <p className="meus-chamados-erro" role="alert">{erro}</p>}
       {!erro && carregando && <p role="status">Consultando seus chamados...</p>}
       {!erro && !carregando && chamados.length === 0 && (
         <p className="meus-chamados-vazio">Você ainda não possui chamados vinculados à sua conta. Chamados antigos sem identificação de autor não aparecem aqui.</p>
       )}
-      {!erro && chamados.length > 0 && (
+      {!erro && !carregando && chamados.length > 0 && chamadosFiltrados.length === 0 && (
+        <p role="status">Nenhum chamado encontrado para os filtros selecionados.</p>
+      )}
+      {!erro && chamadosFiltrados.length > 0 && (
         <div className="meus-chamados-tabela-rolagem">
           <table className="meus-chamados-tabela">
             <thead><tr><th>Protocolo</th><th>Setor</th><th>Descrição</th><th>Abertura</th><th>Status</th><th>Ações</th></tr></thead>
-            <tbody>{chamados.map((chamado) => (
+            <tbody>{chamadosFiltrados.map((chamado) => (
               <tr key={chamado.id}>
                 <td><strong>{formatarProtocolo(chamado.id)}</strong></td>
                 <td>{chamado.setor}</td>

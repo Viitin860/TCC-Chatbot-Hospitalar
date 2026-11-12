@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./PainelTI.css";
 import { formatarProtocolo } from "./protocolo";
+import FiltrosChamados, { aplicarFiltros } from "./FiltrosChamados";
 
 const API = "http://localhost:5000";
 
@@ -13,6 +14,8 @@ function PainelTI() {
   const [observacoes, setObservacoes] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [toast, setToast] = useState(null);
+  const [filtros, setFiltros] = useState({ status: "Todos", inicio: "", fim: "" });
+  const chamadosFiltrados = aplicarFiltros(chamados, filtros);
 
   const formularioRef = useRef(null);
   const temporizadorToast = useRef(null);
@@ -183,17 +186,23 @@ function PainelTI() {
           <strong>{chamados.filter((chamado) => chamado.status === "Aberto").length}</strong>
         </div>
         <div className="resumo-item">
-          <span>Prioridade alta ou crítica</span>
-          <strong>{chamados.filter((chamado) => chamado.prioridade === "Alta" || chamado.prioridade === "Crítica").length}</strong>
+          <span>Chamados em andamento</span>
+          <strong>{chamados.filter((chamado) => chamado.status === "Em andamento").length}</strong>
         </div>
       </div>
+
+      <FiltrosChamados filtros={filtros} aoAlterar={setFiltros} total={chamados.length} exibidos={chamadosFiltrados.length} />
 
       {erro && <p className="painel-erro" role="alert">{erro}</p>}
       {!erro && !carregando && chamados.length === 0 && (
         <p>Nenhum chamado registrado até o momento.</p>
       )}
 
-      {!erro && chamados.length > 0 && (
+      {!erro && chamados.length > 0 && chamadosFiltrados.length === 0 && (
+        <p role="status">Nenhum chamado encontrado para os filtros selecionados.</p>
+      )}
+
+      {!erro && chamadosFiltrados.length > 0 && (
         <div className="tabela-container">
           <table className="tabela-chamados">
             <thead>
@@ -204,7 +213,7 @@ function PainelTI() {
               </tr>
             </thead>
             <tbody>
-              {chamados.map((chamado) => (
+              {chamadosFiltrados.map((chamado) => (
                 <tr key={chamado.id}>
                   <td><strong>{formatarProtocolo(chamado.id)}</strong></td>
                   <td>{chamado.colaborador || "Não identificado"}</td>
