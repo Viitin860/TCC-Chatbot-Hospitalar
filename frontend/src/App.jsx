@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import "./App.css";
 import PainelTI from "./PainelTI";
+import MeusChamados from "./MeusChamados";
 import { formatarProtocolo } from "./protocolo";
 import Usuarios from "./Usuarios";
 
@@ -325,6 +326,7 @@ function App() {
 
       <nav className="navegacao" aria-label="Navegação principal">
         <button type="button" className={pagina === "chatbot" ? "ativo" : ""} aria-current={pagina === "chatbot" ? "page" : undefined} onClick={() => setPagina("chatbot")}><Icone tipo="chat" tamanho={18} />Chatbot</button>
+        <button type="button" className={pagina === "meus-chamados" ? "ativo" : ""} aria-current={pagina === "meus-chamados" ? "page" : undefined} onClick={() => setPagina("meus-chamados")}><Icone tipo="painel" tamanho={18} />Meus Chamados</button>
         {podeAcessarPainel && (
           <button type="button" className={pagina === "painel" ? "ativo" : ""} aria-current={pagina === "painel" ? "page" : undefined} onClick={() => setPagina("painel")}><Icone tipo="painel" tamanho={18} />Painel de TI</button>
         )}
@@ -337,6 +339,8 @@ function App() {
         <Usuarios usuarioAtual={usuario} aoExpirarSessao={() => { setUsuario(null); setErroLogin("Sua sessão expirou. Entre novamente."); }} />
       ) : pagina === "painel" && podeAcessarPainel ? (
         <PainelTI />
+      ) : pagina === "meus-chamados" ? (
+        <MeusChamados />
       ) : (
         <main className="chat" aria-label="Atendimento inteligente">
           <div className="chat-topo">

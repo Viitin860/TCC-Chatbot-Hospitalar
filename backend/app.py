@@ -588,6 +588,29 @@ def criar_chamado():
         }), 500
 
 
+@app.route("/meus-chamados", methods=["GET"])
+@exigir_perfis("colaborador", "ti", "administrador")
+def listar_meus_chamados():
+    # O filtro usa exclusivamente a identidade da sessao, nunca um ID enviado pelo cliente.
+    usuario = usuario_atual()
+    try:
+        with conectar() as conexao:
+            registros = conexao.execute(
+                """
+                SELECT id, setor, descricao, status, observacoes, criado_em, atualizado_em
+                FROM chamados
+                WHERE usuario_id = ?
+                ORDER BY id DESC
+                """,
+                (usuario["id"],)
+            ).fetchall()
+        return jsonify({"total": len(registros),
+                        "chamados": [dict(registro) for registro in registros]})
+    except sqlite3.Error:
+        app.logger.exception("Erro ao consultar chamados do colaborador")
+        return jsonify({"erro": "Nao foi possivel consultar seus chamados."}), 500
+
+
 @app.route("/chamados", methods=["GET"])
 @exigir_perfis("ti", "administrador")
 def listar_chamados():

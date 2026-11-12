@@ -1,0 +1,28 @@
+/* Implementação 6/12: painel de consulta do colaborador */
+.meus-chamados { width: min(1200px, calc(100% - 32px)); margin: 24px auto; flex: 1; }
+.meus-chamados-cabecalho { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.meus-chamados h2 { margin:0 0 7px; color:#153b55; }
+.meus-chamados-cabecalho p { margin:0; color:#64748b; }
+.meus-chamados button { padding:9px 14px; border:1px solid #087f8c; background:#087f8c; color:#fff; border-radius:8px; cursor:pointer; font-weight:600; }
+.meus-chamados button:disabled { opacity:.6; cursor:wait; }
+.meus-chamados button:focus-visible { outline:3px solid #59d7e2; outline-offset:2px; }
+.meus-chamados-indicadores { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:22px 0; }
+.meus-chamados-indicadores div { display:flex; flex-direction:column; gap:7px; background:white; padding:18px; border:1px solid #e2e8f0; border-radius:12px; }
+.meus-chamados-indicadores span { color:#526a7b; font-size:13px; }
+.meus-chamados-indicadores strong { font-size:25px; color:#153b55; }
+.meus-chamados-tabela-rolagem { overflow-x:auto; border:1px solid #e2e8f0; border-radius:12px; background:#fff; }
+.meus-chamados-tabela { width:100%; border-collapse:collapse; min-width:800px; font-size:14px; }
+.meus-chamados-tabela th, .meus-chamados-tabela td { padding:14px; text-align:left; border-bottom:1px solid #e2e8f0; vertical-align:top; }
+.meus-chamados-tabela th { color:#153b55; background:#edf4f7; }
+.meus-chamados-resumo { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden; overflow-wrap:anywhere; max-width:300px; }
+.meus-chamados-status { font-weight:700; color:#31566e; }
+.meus-chamados-detalhe { margin-top:20px; padding:22px; background:#fff; border:1px solid #d6e4eb; border-radius:12px; overflow-wrap:anywhere; }
+.meus-chamados-detalhe h3 { margin-top:0; color:#153b55; }
+.meus-chamados-erro { color:#a12235; }
+.meus-chamados-vazio { padding:24px; background:#fff; border-radius:12px; border:1px solid #e2e8f0; }
+@media(max-width:600px) { .meus-chamados-indicadores { gap:8px; } .meus-chamados-indicadores div { padding:12px; } .meus-chamados-indicadores span { font-size:11px; } }
+
+/* Correção 6/12: observações visíveis e destino da rolagem */
+.meus-chamados-detalhe { scroll-margin-top: 20px; }
+.meus-chamados-observacoes { margin: 16px 0; padding: 14px 16px; background: #f1f7fa; border-left: 3px solid #087f8c; border-radius: 8px; }
+.meus-chamados-observacoes p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
