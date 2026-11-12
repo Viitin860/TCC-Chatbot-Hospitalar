@@ -51,6 +51,13 @@ function PainelTI() {
     return () => window.cancelAnimationFrame(animacao);
   }, [solicitacaoRolagem, chamadoSelecionado?.id]);
 
+  function formatarData(data) {
+    if (!data) return "Não informada";
+    const partes = String(data).match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+    if (!partes) return "Não informada";
+    return `${partes[3]}/${partes[2]}/${partes[1]}${partes[4] ? ` ${partes[4]}:${partes[5]}` : ""}`;
+  }
+
   async function consultarAPI(caminho, opcoes = {}) {
     const resposta = await fetch(`${API}${caminho}`, {
       ...opcoes,
@@ -191,7 +198,7 @@ function PainelTI() {
           <table className="tabela-chamados">
             <thead>
               <tr>
-                <th>Protocolo</th><th>Setor</th><th>Descrição</th>
+                <th>Protocolo</th><th>Colaborador</th><th>Setor</th><th>Data</th><th>Descrição</th>
                 <th>Categoria</th><th>Prioridade</th>
                 <th>Status</th><th>Ações</th>
               </tr>
@@ -200,7 +207,9 @@ function PainelTI() {
               {chamados.map((chamado) => (
                 <tr key={chamado.id}>
                   <td><strong>{formatarProtocolo(chamado.id)}</strong></td>
+                  <td>{chamado.colaborador || "Não identificado"}</td>
                   <td>{chamado.setor}</td>
+                  <td>{formatarData(chamado.criado_em)}</td>
                   <td>
                     <div className="descricao-resumida" title={chamado.descricao}>
                       {chamado.descricao}
@@ -231,7 +240,9 @@ function PainelTI() {
       {chamadoSelecionado && (
         <div className="formulario-gerenciamento" ref={formularioRef}>
           <h3>Gerenciar chamado {formatarProtocolo(chamadoSelecionado.id)}</h3>
+          <p><strong>Colaborador:</strong> {chamadoSelecionado.colaborador || "Não identificado"}</p>
           <p><strong>Setor:</strong> {chamadoSelecionado.setor}</p>
+          <p><strong>Data de abertura:</strong> {formatarData(chamadoSelecionado.criado_em)}</p>
           <p><strong>Problema:</strong> {chamadoSelecionado.descricao}</p>
           <p><strong>Prioridade:</strong> {chamadoSelecionado.prioridade}</p>
           <p><strong>Justificativa da prioridade:</strong> {chamadoSelecionado.justificativa_prioridade || "Não registrada (chamado anterior à triagem inteligente)."}</p>

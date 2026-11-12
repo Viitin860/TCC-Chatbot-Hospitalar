@@ -185,14 +185,15 @@ def iniciar_atendimento():
             cursor = conexao.execute(
                 """
                 INSERT INTO atendimentos (
-                    setor, descricao, categoria
+                    setor, descricao, categoria, usuario_id
                 )
-                VALUES (?, ?, ?)
+                VALUES (?, ?, ?, ?)
                 """,
                 (
                     setor.strip(),
                     descricao.strip(),
-                    classificacao["categoria"]
+                    classificacao["categoria"],
+                    usuario_atual()["id"]
                 )
             )
 
@@ -432,9 +433,10 @@ def finalizar_atendimento(atendimento_id):
                         status,
                         origem,
                         justificativa_prioridade,
-                        origem_classificacao
+                        origem_classificacao,
+                        usuario_id
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         atendimento["setor"],
@@ -445,7 +447,8 @@ def finalizar_atendimento(atendimento_id):
                         "Aberto",
                         "Chatbot",
                         classificacao["justificativa"],
-                        classificacao["origem_classificacao"]
+                        classificacao["origem_classificacao"],
+                        atendimento["usuario_id"]
                     )
                 )
 
@@ -550,9 +553,10 @@ def criar_chamado():
                     prioridade,
                     nivel,
                     justificativa_prioridade,
-                    origem_classificacao
+                    origem_classificacao,
+                    usuario_id
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     setor.strip(),
@@ -561,7 +565,8 @@ def criar_chamado():
                     classificacao["prioridade"],
                     "",
                     classificacao["justificativa"],
-                    classificacao["origem_classificacao"]
+                    classificacao["origem_classificacao"],
+                    usuario_atual()["id"]
                 )
             )
 
@@ -590,9 +595,10 @@ def listar_chamados():
         with conectar() as conexao:
             registros = conexao.execute(
                 """
-                SELECT *
+                SELECT chamados.*, usuarios.nome AS colaborador
                 FROM chamados
-                ORDER BY id DESC
+                LEFT JOIN usuarios ON usuarios.id = chamados.usuario_id
+                ORDER BY chamados.id DESC
                 """
             ).fetchall()
 
@@ -668,9 +674,10 @@ def atualizar_chamado(chamado_id):
 
             chamado = conexao.execute(
                 """
-                SELECT *
+                SELECT chamados.*, usuarios.nome AS colaborador
                 FROM chamados
-                WHERE id = ?
+                LEFT JOIN usuarios ON usuarios.id = chamados.usuario_id
+                WHERE chamados.id = ?
                 """,
                 (chamado_id,)
             ).fetchone()

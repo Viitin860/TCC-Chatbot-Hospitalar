@@ -43,6 +43,10 @@ def inicializar_banco():
         if "origem_classificacao" not in colunas:
             conexao.execute("ALTER TABLE chamados ADD COLUMN origem_classificacao TEXT")
 
+        # Implementacao 5/11: autoria dos chamados existentes e futuros.
+        if "usuario_id" not in colunas:
+            conexao.execute("ALTER TABLE chamados ADD COLUMN usuario_id INTEGER")
+
         # Cada atendimento representa uma tentativa de suporte
         # com ajuda da inteligencia artificial
         conexao.execute("""
@@ -67,6 +71,10 @@ def inicializar_banco():
                     REFERENCES chamados(id)
             )
         """)
+
+        colunas_atendimentos = {linha["name"] for linha in conexao.execute("PRAGMA table_info(atendimentos)")}
+        if "usuario_id" not in colunas_atendimentos:
+            conexao.execute("ALTER TABLE atendimentos ADD COLUMN usuario_id INTEGER")
 
         # Historico de mensagens de cada atendimento
         conexao.execute("""
