@@ -1,0 +1,9 @@
+.syn-filtros { margin: 18px 0; padding: 17px; background: #f5fafc; border: 1px solid #d4e5ed; border-radius: 12px; color: #173b52; }
+.syn-filtros-campos { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.syn-filtros-campos label { display: flex; flex: 1 1 160px; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; }
+.syn-filtros-campos select, .syn-filtros-campos input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #b7ccd7; border-radius: 8px; background: #fff; color: #173b52; font: inherit; font-weight: 400; }
+.syn-filtros-campos button { min-height: 40px; padding: 9px 14px; border: 1px solid #087f8c; border-radius: 8px; background: #fff; color: #087f8c; font-weight: 700; cursor: pointer; }
+.syn-filtros-campos button:hover { background: #e4f4f6; }
+.syn-filtros-campos :is(select,input,button):focus-visible { outline: 2px solid #087f8c; outline-offset: 2px; }
+.syn-filtros-contagem { margin: 12px 0 0; font-size: 13px; color: #456377; }
+.syn-filtros-erro { margin: 10px 0 0; color: #a12235; font-size: 13px; }
