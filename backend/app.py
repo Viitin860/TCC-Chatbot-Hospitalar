@@ -87,6 +87,12 @@ def buscar_atendimento(conexao, atendimento_id):
     ).fetchone()
 
 
+def pode_consultar_atendimento(atendimento, usuario):
+    # Colaboradores acessam exclusivamente seus registros. TI/Admin consultam o geral.
+    return (usuario["perfil"] in ("ti", "administrador")
+            or atendimento["usuario_id"] == usuario["id"])
+
+
 # Autenticacao e autorizacao: validar o perfil no banco em cada requisicao.
 PERFIS = ("colaborador", "ti", "administrador")
 
@@ -242,6 +248,9 @@ def chat():
                     "erro": "Atendimento nao encontrado."
                 }), 404
 
+            if not pode_consultar_atendimento(atendimento, usuario_atual()):
+                return jsonify({"erro": "Atendimento nao encontrado."}), 404
+
             if atendimento["resultado"] != "Em atendimento":
                 return jsonify({
                     "erro": "Este atendimento ja foi finalizado."
@@ -323,6 +332,9 @@ def chat():
                     conexao, atendimento_id
                 )
 
+                if atendimento is None or not pode_consultar_atendimento(atendimento, usuario_atual()):
+                    return jsonify({"erro": "Atendimento nao encontrado."}), 404
+
                 if atendimento["resultado"] != "Em atendimento":
                     return jsonify({
                         "erro": "Atendimento ja finalizado."
@@ -393,6 +405,8 @@ def finalizar_atendimento(atendimento_id):
             atendimento_previo = buscar_atendimento(conexao, atendimento_id)
         if atendimento_previo is None:
             return jsonify({"erro": "Atendimento nao encontrado."}), 404
+        if not pode_consultar_atendimento(atendimento_previo, usuario_atual()):
+            return jsonify({"erro": "Atendimento nao encontrado."}), 404
         if atendimento_previo["resultado"] != "Em atendimento":
             return jsonify({"erro": "Atendimento ja finalizado."}), 409
         classificacao = triagem_para_chamado(atendimento_previo["descricao"])
@@ -413,6 +427,9 @@ def finalizar_atendimento(atendimento_id):
                 return jsonify({
                     "erro": "Atendimento nao encontrado."
                 }), 404
+
+            if not pode_consultar_atendimento(atendimento, usuario_atual()):
+                return jsonify({"erro": "Atendimento nao encontrado."}), 404
 
             if atendimento["resultado"] != "Em atendimento":
                 return jsonify({
@@ -474,6 +491,7 @@ def finalizar_atendimento(atendimento_id):
         return jsonify({
             "mensagem": "Atendimento finalizado com sucesso.",
             "atendimento_id": atendimento_id,
+            "protocolo": f"IA{atendimento_id:04d}" if resultado == "Resolvido pela IA" else None,
             "resultado": resultado,
             "chamado_id": chamado_id,
             "prioridade": classificacao["prioridade"] if classificacao else None,
@@ -485,6 +503,26 @@ def finalizar_atendimento(atendimento_id):
         return jsonify({
             "erro": "Nao foi possivel finalizar o atendimento."
         }), 500
+
+
+@app.route("/historico-atendimentos", methods=["GET"])
+@exigir_perfis("ti", "administrador")
+def historico_atendimentos():
+    try:
+        with conectar() as conexao:
+            registros = conexao.execute("""
+                SELECT a.id, a.setor, a.descricao, a.categoria,
+                       a.resultado, a.chamado_id, a.criado_em, a.finalizado_em,
+                       u.nome AS colaborador
+                FROM atendimentos a
+                LEFT JOIN usuarios u ON u.id = a.usuario_id
+                WHERE a.resultado IN ('Resolvido pela IA', 'Encaminhado para TI')
+                ORDER BY a.id DESC
+            """).fetchall()
+        return jsonify({"atendimentos": [dict(r) for r in registros]})
+    except sqlite3.Error:
+        app.logger.exception("Erro ao consultar historico de atendimentos")
+        return jsonify({"erro": "Nao foi possivel consultar o historico."}), 500
 
 
 @app.route("/atendimentos/<int:atendimento_id>", methods=["GET"])
@@ -499,6 +537,9 @@ def consultar_atendimento(atendimento_id):
             return jsonify({
                 "erro": "Atendimento nao encontrado."
             }), 404
+
+        if not pode_consultar_atendimento(atendimento, usuario_atual()):
+            return jsonify({"erro": "Atendimento nao encontrado."}), 404
 
         interacoes = conexao.execute(
             """
