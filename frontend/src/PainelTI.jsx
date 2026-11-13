@@ -191,6 +191,7 @@ function PainelTI() {
         </div>
       </div>
 
+
       <FiltrosChamados filtros={filtros} aoAlterar={setFiltros} total={chamados.length} exibidos={chamadosFiltrados.length} />
 
       {erro && <p className="painel-erro" role="alert">{erro}</p>}

@@ -6,6 +6,7 @@ import MeusChamados from "./MeusChamados";
 import HistoricoAtendimentos from "./HistoricoAtendimentos";
 import { formatarProtocolo } from "./protocolo";
 import Usuarios from "./Usuarios";
+import Relatorios from "./Relatorios";
 
 const API = "http://localhost:5000";
 
@@ -41,6 +42,7 @@ function Icone({ tipo, tamanho = 20 }) {
     cerebro: <><path d="M12 18V5a3 3 0 0 0-5.8-1.1A4 4 0 0 0 4 10a4 4 0 0 0 1 7.4A3.5 3.5 0 0 0 12 18Z"/><path d="M12 18V5a3 3 0 0 1 5.8-1.1A4 4 0 0 1 20 10a4 4 0 0 1-1 7.4A3.5 3.5 0 0 1 12 18Z"/><path d="M8 8l2 2-2 2M16 8l-2 2 2 2M12 13h-2M12 13h2"/></>,
     chat: <><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8A8.5 8.5 0 0 1 12.5 20a8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/></>,
     painel: <><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></>,
+    relatorios: <><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9l-6-6H8Z"/><path d="M14 3v6h6M7 13h10M7 17h7"/></>,
     usuarios: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></>,
     enviar: <><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></>,
     check: <><path d="m20 6-11 11-5-5"/></>,
@@ -333,6 +335,7 @@ function App() {
         {podeAcessarPainel && (
           <button type="button" className={pagina === "painel" ? "ativo" : ""} aria-current={pagina === "painel" ? "page" : undefined} onClick={() => setPagina("painel")}><Icone tipo="painel" tamanho={18} />Painel de TI</button>
         )}
+        {podeAcessarPainel && (<button type="button" className={pagina === "relatorios" ? "ativo" : ""} aria-current={pagina === "relatorios" ? "page" : undefined} onClick={() => setPagina("relatorios")}><Icone tipo="relatorios" tamanho={18} />Relatórios</button>)}
         {podeGerenciarUsuarios && (
           <button type="button" className={pagina === "usuarios" ? "ativo" : ""} aria-current={pagina === "usuarios" ? "page" : undefined} onClick={() => setPagina("usuarios")}><Icone tipo="usuarios" tamanho={18} />Usuários</button>
         )}
@@ -342,6 +345,8 @@ function App() {
         <Usuarios usuarioAtual={usuario} aoExpirarSessao={() => { setUsuario(null); setErroLogin("Sua sessão expirou. Entre novamente."); }} />
       ) : pagina === "painel" && podeAcessarPainel ? (
         <PainelTI />
+      ) : pagina === "relatorios" && podeAcessarPainel ? (
+        <Relatorios />
       ) : pagina === "meus-chamados" ? (
         <MeusChamados />
       ) : pagina === "historico" && podeAcessarPainel ? (
