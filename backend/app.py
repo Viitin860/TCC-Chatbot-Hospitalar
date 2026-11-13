@@ -964,5 +964,60 @@ def atualizar_usuario(usuario_id):
         return jsonify({"erro": "Nao foi possivel atualizar o usuario."}), 500
 
 
+
+
+# Implementacao 9/12: relatorios PDF. Somente TI e Administrador.
+@app.route("/relatorios/<tipo>", methods=["GET"])
+@exigir_perfis("ti", "administrador")
+def baixar_relatorio(tipo):
+    if tipo not in ("chamados", "ia", "geral"):
+        return jsonify({"erro": "Tipo de relatorio invalido."}), 404
+    # Datas opcionais: sem datas, todo o historico; uma data, limite aberto.
+    from datetime import date
+    inicio = request.args.get("inicio", "").strip()
+    fim = request.args.get("fim", "").strip()
+    try:
+        for valor in (inicio, fim):
+            if valor and (len(valor) != 10 or date.fromisoformat(valor).isoformat() != valor):
+                raise ValueError("Data invalida")
+        if inicio and fim and inicio > fim:
+            raise ValueError("Periodo invertido")
+    except ValueError:
+        return jsonify({"erro": "Informe datas validas; a data inicial nao pode ser posterior a final."}), 400
+    try:
+        from relatorios_pdf import gerar_relatorio
+        # Consultas parametrizadas, com limites inclusivos.
+        filtros_chamados = []
+        filtros_atendimentos = ["a.resultado IN ('Resolvido pela IA', 'Encaminhado para TI')"]
+        parametros = []
+        if inicio:
+            filtros_chamados.append("substr(c.criado_em, 1, 10) >= ?")
+            filtros_atendimentos.append("substr(a.finalizado_em, 1, 10) >= ?")
+        if fim:
+            filtros_chamados.append("substr(c.criado_em, 1, 10) <= ?")
+            filtros_atendimentos.append("substr(a.finalizado_em, 1, 10) <= ?")
+        parametros = tuple(v for v in (inicio, fim) if v)
+        where_chamados = "WHERE " + " AND ".join(filtros_chamados) if filtros_chamados else ""
+        where_atendimentos = "WHERE " + " AND ".join(filtros_atendimentos)
+        with conectar() as conexao:
+            chamados = [dict(row) for row in conexao.execute(f"""
+                SELECT c.*, u.nome AS colaborador
+                FROM chamados c LEFT JOIN usuarios u ON u.id = c.usuario_id
+                {where_chamados} ORDER BY c.id DESC
+            """, parametros).fetchall()]
+            atendimentos = [dict(row) for row in conexao.execute(f"""
+                SELECT a.*, u.nome AS colaborador
+                FROM atendimentos a LEFT JOIN usuarios u ON u.id = a.usuario_id
+                {where_atendimentos} ORDER BY a.id DESC
+            """, parametros).fetchall()]
+        arquivo = gerar_relatorio(tipo, chamados, atendimentos, inicio, fim)
+        from flask import send_file
+        return send_file(arquivo, mimetype="application/pdf", as_attachment=True,
+                         download_name=f"synapstria_relatorio_{tipo}_{inicio or 'inicio'}_{fim or 'fim'}.pdf")
+    except Exception:
+        app.logger.exception("Erro ao gerar relatorio PDF")
+        return jsonify({"erro": "Nao foi possivel gerar o relatorio PDF."}), 500
+
+
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
