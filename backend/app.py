@@ -119,7 +119,7 @@ def usuario_atual():
         return None
     with conectar() as conexao:
         registro = conexao.execute(
-            "SELECT id, nome, email, perfil, ativo FROM usuarios WHERE id = ?",
+            "SELECT id, nome, email, perfil, ativo FROM usuarios WHERE id = ? AND excluido_em IS NULL AND excluido_em IS NULL",
             (usuario_id,)
         ).fetchone()
     if registro is None or registro["ativo"] != 1 or registro["perfil"] not in PERFIS:
@@ -795,7 +795,7 @@ def login():
                 """
                 SELECT id, nome, email, senha_hash, perfil, ativo
                 FROM usuarios
-                WHERE email = ?
+                WHERE email = ? AND excluido_em IS NULL
                 """,
                 (email,)
             ).fetchone()
@@ -844,6 +844,7 @@ def listar_usuarios():
                 """
                 SELECT id, nome, email, perfil, ativo, criado_em
                 FROM usuarios
+                WHERE excluido_em IS NULL
                 ORDER BY id
                 """
             ).fetchall()
@@ -910,12 +911,19 @@ def atualizar_usuario(usuario_id):
     dados = request.get_json(silent=True)
     if not isinstance(dados, dict):
         return jsonify({"erro": "Envie um JSON valido."}), 400
-    if not dados or any(chave not in ("perfil", "ativo") for chave in dados):
+    if not dados or any(chave not in ("perfil", "ativo", "nome", "email", "senha") for chave in dados):
         return jsonify({"erro": "Informe perfil e/ou ativo."}), 400
     if "perfil" in dados and dados["perfil"] not in PERFIS:
         return jsonify({"erro": "Perfil invalido."}), 400
     if "ativo" in dados and type(dados["ativo"]) is not bool:
         return jsonify({"erro": "Ativo deve ser true ou false."}), 400
+
+    if "nome" in dados and not texto_valido(dados["nome"], 100):
+        return jsonify({"erro": "Informe um nome valido (ate 100 caracteres)."}), 400
+    if "email" in dados and (not texto_valido(dados["email"], 254) or "@" not in dados["email"].strip()):
+        return jsonify({"erro": "Informe um email valido."}), 400
+    if "senha" in dados and (not isinstance(dados["senha"], str) or not 8 <= len(dados["senha"]) <= 1024):
+        return jsonify({"erro": "A nova senha deve ter entre 8 e 1024 caracteres."}), 400
 
     try:
         with conectar() as conexao:
@@ -923,7 +931,7 @@ def atualizar_usuario(usuario_id):
             # simultaneamente os ultimos administradores ativos.
             conexao.execute("BEGIN IMMEDIATE")
             atual = conexao.execute(
-                "SELECT id, perfil, ativo FROM usuarios WHERE id = ?",
+                "SELECT id, nome, email, perfil, ativo FROM usuarios WHERE id = ? AND excluido_em IS NULL AND excluido_em IS NULL",
                 (usuario_id,)
             ).fetchone()
             if atual is None:
@@ -935,17 +943,26 @@ def atualizar_usuario(usuario_id):
             if (atual["perfil"] == "administrador" and atual["ativo"] == 1
                     and (novo_perfil != "administrador" or novo_ativo != 1)):
                 quantidade = conexao.execute(
-                    "SELECT COUNT(*) FROM usuarios WHERE perfil = 'administrador' AND ativo = 1"
+                    "SELECT COUNT(*) FROM usuarios WHERE perfil = 'administrador' AND ativo = 1 AND excluido_em IS NULL"
                 ).fetchone()[0]
                 if quantidade <= 1:
                     return jsonify({
                         "erro": "Nao e permitido remover o ultimo administrador ativo."
                     }), 409
 
-            conexao.execute(
-                "UPDATE usuarios SET perfil = ?, ativo = ? WHERE id = ?",
-                (novo_perfil, novo_ativo, usuario_id)
-            )
+            novo_nome = dados.get("nome", atual["nome"]).strip()
+            novo_email = dados.get("email", atual["email"]).strip().lower()
+            if "senha" in dados:
+                conexao.execute(
+                    "UPDATE usuarios SET nome = ?, email = ?, perfil = ?, ativo = ?, senha_hash = ? WHERE id = ?",
+                    (novo_nome, novo_email, novo_perfil, novo_ativo,
+                     generate_password_hash(dados["senha"]), usuario_id)
+                )
+            else:
+                conexao.execute(
+                    "UPDATE usuarios SET nome = ?, email = ?, perfil = ?, ativo = ? WHERE id = ?",
+                    (novo_nome, novo_email, novo_perfil, novo_ativo, usuario_id)
+                )
             atualizado = conexao.execute(
                 """
                 SELECT id, nome, email, perfil, ativo, criado_em
@@ -959,11 +976,51 @@ def atualizar_usuario(usuario_id):
             "mensagem": "Usuario atualizado com sucesso.",
             "usuario": dict(atualizado)
         })
+    except sqlite3.IntegrityError:
+        return jsonify({"erro": "Este email ja esta cadastrado."}), 409
     except sqlite3.Error:
         app.logger.exception("Erro ao atualizar usuario")
         return jsonify({"erro": "Nao foi possivel atualizar o usuario."}), 500
 
 
+
+
+
+@app.route("/usuarios/<int:usuario_id>", methods=["DELETE"])
+@exigir_perfis("administrador")
+def excluir_usuario(usuario_id):
+    # Exclusao logica: mantem id, nome e autoria de chamados/atendimentos.
+    # Substitui email por identificador reservado para liberar o endereco original
+    # sem reconstruir a restricao UNIQUE existente no SQLite.
+    if usuario_atual()["id"] == usuario_id:
+        return jsonify({"erro": "Nao e permitido excluir sua propria conta."}), 409
+    try:
+        with conectar() as conexao:
+            conexao.execute("BEGIN IMMEDIATE")
+            registro = conexao.execute(
+                "SELECT id, email, perfil, ativo FROM usuarios WHERE id = ? AND excluido_em IS NULL",
+                (usuario_id,)
+            ).fetchone()
+            if registro is None:
+                return jsonify({"erro": "Usuario nao encontrado ou ja excluido."}), 404
+            if registro["perfil"] == "administrador" and registro["ativo"] == 1:
+                restantes = conexao.execute(
+                    "SELECT COUNT(*) FROM usuarios WHERE perfil = 'administrador' AND ativo = 1 AND excluido_em IS NULL"
+                ).fetchone()[0]
+                if restantes <= 1:
+                    return jsonify({"erro": "Nao e permitido excluir o ultimo administrador ativo."}), 409
+            # Domínio reservado: nunca corresponde a um e-mail válido de login.
+            email_reservado = f"excluido-{usuario_id}@usuarios.invalid"
+            conexao.execute("""
+                UPDATE usuarios SET ativo = 0, excluido_em = datetime('now', 'localtime'),
+                    email_original = email, email = ?, senha_hash = ?
+                WHERE id = ? AND excluido_em IS NULL
+            """, (email_reservado, generate_password_hash(__import__('secrets').token_urlsafe(48)), usuario_id))
+            conexao.commit()
+        return jsonify({"mensagem": "Usuario excluido logicamente. Historico preservado."})
+    except sqlite3.Error:
+        app.logger.exception("Erro ao excluir usuario")
+        return jsonify({"erro": "Nao foi possivel excluir o usuario."}), 500
 
 
 # Implementacao 9/12: relatorios PDF. Somente TI e Administrador.

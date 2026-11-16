@@ -127,4 +127,11 @@ def inicializar_banco():
             )
         """)
 
+        # Exclusao logica: migracao aditiva, sem recriar tabela ou apagar registros.
+        colunas_usuarios = {linha["name"] for linha in conexao.execute("PRAGMA table_info(usuarios)")}
+        if "excluido_em" not in colunas_usuarios:
+            conexao.execute("ALTER TABLE usuarios ADD COLUMN excluido_em TEXT")
+        if "email_original" not in colunas_usuarios:
+            conexao.execute("ALTER TABLE usuarios ADD COLUMN email_original TEXT")
+
         conexao.commit()

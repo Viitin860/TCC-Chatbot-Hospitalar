@@ -33,6 +33,8 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
   const [usuarios, setUsuarios] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
+  const [editando, setEditando] = useState(null);
+  const [formEdicao, setFormEdicao] = useState({ nome: "", email: "", perfil: "colaborador", senha: "" });
 
   const [toast, setToast] = useState(null);
   const temporizadorToast = useRef(null);
@@ -174,6 +176,69 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
       );
 
       mostrarToast("Usuário atualizado com sucesso.");
+    } catch (falha) {
+      tratarErro(falha);
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function alternarAtivoEdicao() {
+    if (!editando || salvando) return;
+    const novoAtivo = !Boolean(editando.ativo);
+    if (!novoAtivo && !window.confirm(`Desativar a conta de ${editando.nome}?`)) return;
+    setSalvando(true);
+    try {
+      const dados = await consultarAPI(`/usuarios/${editando.id}`, "PATCH", { ativo: novoAtivo });
+      setUsuarios((anteriores) => anteriores.map((u) => u.id === editando.id ? dados.usuario : u));
+      setEditando(dados.usuario);
+      mostrarToast(novoAtivo ? "Conta ativada com sucesso." : "Conta desativada com sucesso.");
+      if (editando.id === usuarioAtual?.id && !novoAtivo) window.location.reload();
+    } catch (falha) { tratarErro(falha); }
+    finally { setSalvando(false); }
+  }
+
+  async function excluirEdicao() {
+    if (!editando || salvando) return;
+    if (editando.id === usuarioAtual?.id) {
+      mostrarToast("Não é permitido excluir sua própria conta.", "erro");
+      return;
+    }
+    if (!window.confirm(`Excluir logicamente a conta de ${editando.nome}?\n\nA conta perderá acesso e sairá da lista. Os chamados e atendimentos serão preservados.`)) return;
+    setSalvando(true);
+    try {
+      await consultarAPI(`/usuarios/${editando.id}`, "DELETE");
+      setUsuarios((anteriores) => anteriores.filter((u) => u.id !== editando.id));
+      setEditando(null);
+      mostrarToast("Usuário excluído logicamente. Histórico preservado.");
+    } catch (falha) { tratarErro(falha); }
+    finally { setSalvando(false); }
+  }
+
+  function abrirEdicao(usuario) {
+    setFormEdicao({ nome: usuario.nome, email: usuario.email, perfil: usuario.perfil, senha: "" });
+    setEditando(usuario);
+  }
+
+  async function salvarEdicao(evento) {
+    evento.preventDefault();
+    if (!editando || salvando) return;
+    setSalvando(true);
+    try {
+      const alteracao = {
+        nome: formEdicao.nome.trim(),
+        email: formEdicao.email.trim().toLowerCase(),
+        perfil: formEdicao.perfil,
+      };
+      if (formEdicao.senha) alteracao.senha = formEdicao.senha;
+      const dados = await consultarAPI(`/usuarios/${editando.id}`, "PATCH", alteracao);
+      setUsuarios((anteriores) => anteriores.map((u) => u.id === editando.id ? dados.usuario : u));
+      setEditando(null);
+      setFormEdicao({ nome: "", email: "", perfil: "colaborador", senha: "" });
+      mostrarToast("Dados do usuário atualizados com sucesso.");
+      if (editando.id === usuarioAtual?.id && editando.perfil !== dados.usuario.perfil) {
+        window.location.reload();
+      }
     } catch (falha) {
       tratarErro(falha);
     } finally {
@@ -330,24 +395,7 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
 
                     <td>{usuario.email}</td>
 
-                    <td>
-                      <select
-                        aria-label={`Perfil de ${usuario.nome}`}
-                        value={usuario.perfil}
-                        disabled={salvando}
-                        onChange={(e) =>
-                          alterar(usuario, {
-                            perfil: e.target.value,
-                          })
-                        }
-                      >
-                        {PERFIS.map((perfil) => (
-                          <option key={perfil} value={perfil}>
-                            {perfil}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
+                    <td>{usuario.perfil}</td>
 
                     <td>
                       <span
@@ -362,18 +410,8 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
                     </td>
 
                     <td>
-                      <button
-                        type="button"
-                        className="usuarios-botao-secundario"
-                        disabled={salvando}
-                        onClick={() =>
-                          alterar(usuario, {
-                            ativo: !Boolean(usuario.ativo),
-                          })
-                        }
-                      >
-                        {usuario.ativo ? "Desativar" : "Ativar"}
-                      </button>
+                      <button type="button" className="usuarios-botao-secundario" disabled={salvando}
+                        onClick={() => abrirEdicao(usuario)}>Editar</button>
                     </td>
                   </tr>
                 ))}
@@ -386,6 +424,38 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
           </div>
         )}
       </section>
+      {editando && (
+        <div role="presentation" style={{ position: "fixed", inset: 0, background: "rgba(12, 31, 44, .65)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="titulo-editar-usuario" style={{ background: "white", color: "#203643", borderRadius: 14, padding: 24, width: "100%", maxWidth: 480, maxHeight: "90vh", overflowY: "auto", boxShadow: "0 16px 50px rgba(0,0,0,.2)" }}>
+            <h3 id="titulo-editar-usuario" style={{ marginTop: 0 }}>Editar usuário</h3>
+            <p>Atualize os dados de {editando.nome}.</p>
+            <form onSubmit={salvarEdicao} className="usuarios-formulario" style={{ display: "grid", gap: 12 }}>
+              <label>Nome completo<input required maxLength={100} value={formEdicao.nome} onChange={(e) => setFormEdicao((v) => ({ ...v, nome: e.target.value }))} /></label>
+              <label>E-mail<input required type="email" maxLength={254} value={formEdicao.email} onChange={(e) => setFormEdicao((v) => ({ ...v, email: e.target.value }))} /></label>
+              <label>Perfil<select value={formEdicao.perfil} onChange={(e) => setFormEdicao((v) => ({ ...v, perfil: e.target.value }))}>
+                {PERFIS.map((perfil) => <option key={perfil} value={perfil}>{perfil}</option>)}
+              </select></label>
+              <label>Nova senha<input type="password" minLength={8} maxLength={1024} autoComplete="new-password" placeholder="Deixe em branco para manter a atual" value={formEdicao.senha} onChange={(e) => setFormEdicao((v) => ({ ...v, senha: e.target.value }))} /></label>
+              <div style={{ borderTop: "1px solid #d5e5ec", paddingTop: 14, display: "grid", gap: 10 }}>
+                <strong>Situação: {editando.ativo ? "Ativo" : "Inativo"}</strong>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                  <button type="button" className="usuarios-botao-secundario" disabled={salvando}
+                    onClick={alternarAtivoEdicao}>{editando.ativo ? "Desativar conta" : "Ativar conta"}</button>
+                  <button type="button" disabled={salvando || editando.id === usuarioAtual?.id}
+                    onClick={excluirEdicao}
+                    style={{ background: "#a12735", color: "white", border: 0, borderRadius: 7, padding: "9px 13px", cursor: "pointer" }}>
+                    Excluir usuário
+                  </button>
+                </div>
+              </div>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+                <button type="button" className="usuarios-botao-secundario" disabled={salvando} onClick={() => setEditando(null)}>Cancelar</button>
+                <button type="submit" disabled={salvando}>{salvando ? "Salvando..." : "Salvar alterações"}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
