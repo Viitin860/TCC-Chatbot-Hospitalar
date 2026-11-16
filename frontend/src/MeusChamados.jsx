@@ -1,3 +1,4 @@
+import TabelaNavegacao, { useTabelaNavegacao } from "./TabelaNavegacao";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatarProtocolo } from "./protocolo";
 import FiltrosChamados, { aplicarFiltros } from "./FiltrosChamados";
@@ -13,6 +14,10 @@ function formatarData(valor) {
   const [, ano, mes, dia, hora, minuto] = partes;
   return `${dia}/${mes}/${ano}${hora ? ` às ${hora}:${minuto}` : ""}`;
 }
+
+
+const pesquisarChamado = (c) => [formatarProtocolo(c.id), c.colaborador, c.setor, c.descricao, c.categoria, c.prioridade, c.status];
+const ordenarChamado = (a, b, ordem) => (ordem === "antigos" ? 1 : -1) * (Number(a.id) - Number(b.id));
 
 export default function MeusChamados() {
   const [chamados, setChamados] = useState([]);
@@ -61,6 +66,7 @@ export default function MeusChamados() {
   }, [carregar]);
 
   const chamadosFiltrados = aplicarFiltros(chamados, filtros);
+  const tabela = useTabelaNavegacao(chamadosFiltrados, { pesquisar: pesquisarChamado, ordenar: ordenarChamado, chaveFiltros: JSON.stringify(filtros) });
   const detalhe = chamadosFiltrados.find((item) => item.id === selecionado);
   const contar = (status) => chamados.filter((item) => item.status === status).length;
 
@@ -78,6 +84,7 @@ export default function MeusChamados() {
         <div><span>Resolvidos</span><strong>{contar("Resolvido")}</strong></div>
       </div>
       <FiltrosChamados filtros={filtros} aoAlterar={setFiltros} total={chamados.length} exibidos={chamadosFiltrados.length} />
+      {!erro && !carregando && chamados.length > 0 && <TabelaNavegacao tabela={tabela} rotulo="chamados" />}
       {erro && <p className="meus-chamados-erro" role="alert">{erro}</p>}
       {!erro && carregando && <p role="status">Consultando seus chamados...</p>}
       {!erro && !carregando && chamados.length === 0 && (
@@ -90,7 +97,7 @@ export default function MeusChamados() {
         <div className="meus-chamados-tabela-rolagem">
           <table className="meus-chamados-tabela">
             <thead><tr><th>Protocolo</th><th>Setor</th><th>Descrição</th><th>Abertura</th><th>Status</th><th>Ações</th></tr></thead>
-            <tbody>{chamadosFiltrados.map((chamado) => (
+            <tbody>{tabela.visiveis.map((chamado) => (
               <tr key={chamado.id}>
                 <td><strong>{formatarProtocolo(chamado.id)}</strong></td>
                 <td>{chamado.setor}</td>

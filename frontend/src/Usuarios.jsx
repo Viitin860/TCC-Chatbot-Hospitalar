@@ -1,3 +1,4 @@
+import TabelaNavegacao, { useTabelaNavegacao } from "./TabelaNavegacao";
 
 import { useEffect, useRef, useState } from "react";
 import "./Usuarios.css";
@@ -30,8 +31,16 @@ async function consultarAPI(caminho, metodo = "GET", corpo) {
   return dados;
 }
 
+const pesquisarUsuario = (u) => [u.nome, u.email, u.perfil, u.ativo ? "Ativo" : "Inativo"];
+const ordenarUsuario = (a, b, ordem) => {
+  if (ordem === "az") return String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR");
+  if (ordem === "za") return String(b.nome || "").localeCompare(String(a.nome || ""), "pt-BR");
+  return (ordem === "antigos" ? 1 : -1) * (Number(a.id) - Number(b.id));
+};
+
 export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
   const [usuarios, setUsuarios] = useState([]);
+  const tabela = useTabelaNavegacao(usuarios, { pesquisar: pesquisarUsuario, ordenar: ordenarUsuario });
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [editando, setEditando] = useState(null);
@@ -364,6 +373,8 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
         {carregando ? (
           <p>Carregando usuários...</p>
         ) : (
+          <>
+          <TabelaNavegacao tabela={tabela} tipo="nome" rotulo="usuários" />
           <div className="usuarios-tabela-rolagem">
             <table className="usuarios-tabela">
               <thead>
@@ -377,7 +388,7 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
               </thead>
 
               <tbody>
-                {usuarios.map((usuario) => (
+                {tabela.visiveis.map((usuario) => (
                   <tr key={usuario.id}>
                     <td>
                       {usuario.nome}
@@ -415,6 +426,7 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
               <p>Nenhum usuário encontrado.</p>
             )}
           </div>
+          </>
         )}
       </section>
       <ModalConfirmacao

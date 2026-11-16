@@ -1,3 +1,4 @@
+import TabelaNavegacao, { useTabelaNavegacao } from "./TabelaNavegacao";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { formatarProtocolo } from "./protocolo";
@@ -16,6 +17,14 @@ function protocolo(item) {
     ? `IA${String(item.id).padStart(4, "0")}`
     : item.chamado_id ? formatarProtocolo(item.chamado_id) : "Não informado";
 }
+
+const pesquisarAtendimento = (item) => [protocolo(item), item.colaborador, item.setor, item.descricao, item.resultado];
+const ordenarAtendimento = (a, b, ordem) => {
+  const dataA = String(a.finalizado_em || a.criado_em || "");
+  const dataB = String(b.finalizado_em || b.criado_em || "");
+  const resultado = dataA.localeCompare(dataB) || (Number(a.id) - Number(b.id));
+  return ordem === "antigos" ? resultado : -resultado;
+};
 
 export default function HistoricoAtendimentos() {
   const [itens, setItens] = useState([]);
@@ -86,6 +95,7 @@ export default function HistoricoAtendimentos() {
     const dia = String(item.finalizado_em || item.criado_em || "").slice(0, 10);
     return (!dataInicial || dia >= dataInicial) && (!dataFinal || dia <= dataFinal);
   });
+  const tabela = useTabelaNavegacao(filtrados, { pesquisar: pesquisarAtendimento, ordenar: ordenarAtendimento, chaveFiltros: `${dataInicial}|${dataFinal}` });
   const resolvidos = itens.filter((item) => item.resultado === "Resolvido pela IA").length;
   const encaminhados = itens.filter((item) => item.resultado === "Encaminhado para TI").length;
 
@@ -108,6 +118,7 @@ export default function HistoricoAtendimentos() {
         <button type="button" className="historico-ia-limpar" onClick={() => { setDataInicial(""); setDataFinal(""); setDetalhe(null); }} disabled={!dataInicial && !dataFinal}>Limpar datas</button>
         <span role="status">{filtrados.length} resolvido(s) pela IA</span>
       </div>
+      {!erro && !carregando && <TabelaNavegacao tabela={tabela} rotulo="atendimentos" />}
       {carregando && <p role="status">Carregando histórico...</p>}
       {erro && <p role="alert" className="historico-ia-erro">{erro}</p>}
       {!erro && !carregando && filtrados.length === 0 && <p>Nenhum atendimento resolvido pela IA encontrado neste período.</p>}
@@ -115,7 +126,7 @@ export default function HistoricoAtendimentos() {
         <div className="historico-ia-tabela-scroll">
           <table className="historico-ia-tabela">
             <thead><tr><th>Protocolo</th><th>Colaborador</th><th>Setor</th><th>Problema</th><th>Data</th><th>Resultado</th><th>Ações</th></tr></thead>
-            <tbody>{filtrados.map((item) => (
+            <tbody>{tabela.visiveis.map((item) => (
               <tr key={item.id}>
                 <td><strong>{protocolo(item)}</strong></td>
                 <td>{item.colaborador || "Não identificado"}</td>

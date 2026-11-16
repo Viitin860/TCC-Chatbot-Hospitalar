@@ -1,9 +1,14 @@
+import TabelaNavegacao, { useTabelaNavegacao } from "./TabelaNavegacao";
 import { useEffect, useRef, useState } from "react";
 import "./PainelTI.css";
 import { formatarProtocolo } from "./protocolo";
 import FiltrosChamados, { aplicarFiltros } from "./FiltrosChamados";
 
 const API = "http://localhost:5000";
+
+
+const pesquisarChamado = (c) => [formatarProtocolo(c.id), c.colaborador, c.setor, c.descricao, c.categoria, c.prioridade, c.status];
+const ordenarChamado = (a, b, ordem) => (ordem === "antigos" ? 1 : -1) * (Number(a.id) - Number(b.id));
 
 function PainelTI() {
   const [chamados, setChamados] = useState([]);
@@ -16,6 +21,7 @@ function PainelTI() {
   const [toast, setToast] = useState(null);
   const [filtros, setFiltros] = useState({ status: "Todos", inicio: "", fim: "" });
   const chamadosFiltrados = aplicarFiltros(chamados, filtros);
+  const tabela = useTabelaNavegacao(chamadosFiltrados, { pesquisar: pesquisarChamado, ordenar: ordenarChamado, chaveFiltros: JSON.stringify(filtros) });
 
   const formularioRef = useRef(null);
   const temporizadorToast = useRef(null);
@@ -194,6 +200,7 @@ function PainelTI() {
 
       <FiltrosChamados filtros={filtros} aoAlterar={setFiltros} total={chamados.length} exibidos={chamadosFiltrados.length} />
 
+      {!erro && !carregando && chamados.length > 0 && <TabelaNavegacao tabela={tabela} rotulo="chamados" />}
       {erro && <p className="painel-erro" role="alert">{erro}</p>}
       {!erro && !carregando && chamados.length === 0 && (
         <p>Nenhum chamado registrado até o momento.</p>
@@ -214,7 +221,7 @@ function PainelTI() {
               </tr>
             </thead>
             <tbody>
-              {chamadosFiltrados.map((chamado) => (
+              {tabela.visiveis.map((chamado) => (
                 <tr key={chamado.id}>
                   <td><strong>{formatarProtocolo(chamado.id)}</strong></td>
                   <td>{chamado.colaborador || "Não identificado"}</td>
