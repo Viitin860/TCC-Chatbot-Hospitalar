@@ -38,3 +38,10 @@ backend/.venv/
 # Arquivos temporarios Python
 __pycache__/
 *.pyc
+
+# Bancos de dados e backups
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+backend/backup db/
