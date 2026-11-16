@@ -202,3 +202,17 @@
   max-width: 320px;
   line-height: 1.5;
 }
+
+
+/* Padronização visual — painel de TI */
+.painel-ti { width: min(1200px, calc(100% - 32px)); margin: 24px auto 36px; padding: 24px; background: #ffffff; border: 1px solid #dbe5ed; border-radius: 14px; box-shadow: 0 4px 18px #0d29430d; }
+.painel-resumo .resumo-item { background: #ffffff; border: 1px solid #dbe5ed; border-radius: 12px; box-shadow: 0 2px 8px #0d294308; }
+.painel-resumo .resumo-item strong { color: #0d2943; }
+.tabela-container { background: #ffffff; border: 1px solid #dbe5ed; border-radius: 12px; }
+.tabela-chamados th { background: #edf4f7; color: #0d2943; }
+.formulario-gerenciamento { background: #ffffff; border-color: #dbe5ed; border-left-color: #087f8c; }
+@media (max-width: 650px) { .painel-ti { padding: 16px; } }
+
+/* Alinhamento com os demais cards principais. */
+.painel-ti { width: min(1200px, calc(100% - 32px)); margin: 24px auto 36px; box-sizing: border-box; border: 1px solid #e3ebf0; box-shadow: 0 4px 18px rgba(13,41,67,.08); }
+@media (max-width: 640px) { .painel-ti { padding: 16px; } }

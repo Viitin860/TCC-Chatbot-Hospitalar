@@ -419,7 +419,7 @@ function App() {
 
           <form className="formulario" onSubmit={enviarMensagem}>
             <label className="sr-only" htmlFor="entrada-chat">Mensagem para o assistente</label>
-            <input id="entrada-chat" type="text" placeholder={finalizado ? "Atendimento finalizado" : "Descreva seu problema de TI..."} value={entrada} onChange={(evento) => setEntrada(evento.target.value)} disabled={carregando || finalizado} maxLength={2000} />
+            <input id="entrada-chat" type="text" name="mensagem-atual" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder={finalizado ? "Atendimento finalizado" : "Descreva seu problema de TI..."} value={entrada} onChange={(evento) => setEntrada(evento.target.value)} disabled={carregando || finalizado} maxLength={2000} />
             <button type="submit" disabled={!entrada.trim() || carregando || finalizado}><Icone tipo="enviar" tamanho={17} />{carregando ? "Aguarde..." : "Enviar"}</button>
           </form>
           <p className="chat-aviso">A IA pode cometer erros. Para situações críticas, contate a equipe de TI.</p>

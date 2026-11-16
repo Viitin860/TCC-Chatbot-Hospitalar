@@ -32,3 +32,28 @@
 .historico-ia-mensagem ol,.historico-ia-mensagem ul { padding-left:25px; margin:8px 0; }
 .historico-ia-mensagem li { padding:0; margin:4px 0; background:transparent; border-radius:0; }
 .historico-ia-mensagem strong { font-weight:700; }
+
+
+/* Padronização visual — histórico de atendimentos da IA */
+.historico-ia { width: min(1200px, calc(100% - 32px)); margin: 24px auto 36px; color: #1e293b; }
+.historico-ia-topo h2, .historico-ia-indicadores strong { color: #0d2943; }
+.historico-ia button { background: #087f8c; }
+.historico-ia-indicadores > div { background: #ffffff; border: 1px solid #dbe5ed; border-radius: 12px; box-shadow: 0 2px 8px #0d294308; }
+.historico-ia-tabela-scroll { background: #ffffff; border-color: #dbe5ed; }
+.historico-ia-tabela th { background: #edf4f7; color: #0d2943; }
+.historico-ia-detalhe { background: #ffffff; border-color: #dbe5ed; }
+@media (max-width: 650px) { .historico-ia { width: calc(100% - 32px); } }
+
+/* Card principal unificado para as telas administrativas. */
+.historico-ia {
+  width: min(1200px, calc(100% - 32px));
+  margin: 24px auto 36px;
+  padding: 25px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #e3ebf0;
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(13,41,67,.08);
+  color: #0d2943;
+}
+@media (max-width: 640px) { .historico-ia { padding: 16px; } }

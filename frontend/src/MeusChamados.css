@@ -26,3 +26,25 @@
 .meus-chamados-detalhe { scroll-margin-top: 20px; }
 .meus-chamados-observacoes { margin: 16px 0; padding: 14px 16px; background: #f1f7fa; border-left: 3px solid #087f8c; border-radius: 8px; }
 .meus-chamados-observacoes p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+
+/* Padronização visual — chamados do colaborador */
+.meus-chamados { width: min(1200px, calc(100% - 32px)); margin: 24px auto 36px; }
+.meus-chamados h2, .meus-chamados-indicadores strong { color: #0d2943; }
+.meus-chamados-indicadores div { background: #ffffff; border: 1px solid #dbe5ed; border-radius: 12px; box-shadow: 0 2px 8px #0d294308; }
+.meus-chamados-tabela-rolagem, .meus-chamados-detalhe, .meus-chamados-vazio { background: #ffffff; border-color: #dbe5ed; }
+.meus-chamados-tabela th { background: #edf4f7; color: #0d2943; }
+
+/* Card principal unificado para as telas administrativas. */
+.meus-chamados {
+  width: min(1200px, calc(100% - 32px));
+  margin: 24px auto 36px;
+  padding: 25px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #e3ebf0;
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(13,41,67,.08);
+  color: #0d2943;
+}
+@media (max-width: 640px) { .meus-chamados { padding: 16px; } }

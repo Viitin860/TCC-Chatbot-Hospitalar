@@ -445,20 +445,23 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
               <label>Perfil<select value={formEdicao.perfil} onChange={(e) => setFormEdicao((v) => ({ ...v, perfil: e.target.value }))}>
                 {PERFIS.map((perfil) => <option key={perfil} value={perfil}>{perfil}</option>)}
               </select></label>
-              <label>Nova senha<input type="password" minLength={8} maxLength={1024} autoComplete="new-password" placeholder="Deixe em branco para manter a atual" value={formEdicao.senha} onChange={(e) => setFormEdicao((v) => ({ ...v, senha: e.target.value }))} /></label>
-              <div style={{ borderTop: "1px solid #d5e5ec", paddingTop: 14, display: "grid", gap: 10 }}>
-                <strong>Situação: {editando.ativo ? "Ativo" : "Inativo"}</strong>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              <label>Nova senha<input type="password" minLength={8} maxLength={1024} autoComplete="new-password" placeholder="Digite uma nova senha" value={formEdicao.senha} onChange={(e) => setFormEdicao((v) => ({ ...v, senha: e.target.value }))} /><span className="usuarios-ajuda-senha">Deixe em branco para manter a senha atual.</span></label>
+              <div className="usuarios-edicao-conta">
+                <div className="usuarios-edicao-situacao">
+                  <strong>Situação:</strong>
+                  <span className={editando.ativo ? "usuarios-edicao-badge usuarios-edicao-badge-ativo" : "usuarios-edicao-badge usuarios-edicao-badge-inativo"}>{editando.ativo ? "Ativo" : "Inativo"}</span>
+                </div>
+                <div className="usuarios-edicao-acoes-conta">
                   <button type="button" className="usuarios-botao-secundario" disabled={salvando}
                     onClick={() => alternarAtivoEdicao()}>{editando.ativo ? "Desativar conta" : "Ativar conta"}</button>
                   <button type="button" disabled={salvando || editando.id === usuarioAtual?.id}
                     onClick={() => excluirEdicao()}
-                    style={{ background: "#a12735", color: "white", border: 0, borderRadius: 7, padding: "9px 13px", cursor: "pointer" }}>
+                    className="usuarios-edicao-excluir">
                     Excluir usuário
                   </button>
                 </div>
               </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+              <div className="usuarios-edicao-rodape">
                 <button type="button" className="usuarios-botao-secundario" disabled={salvando} onClick={() => setEditando(null)}>Cancelar</button>
                 <button type="submit" disabled={salvando}>{salvando ? "Salvando..." : "Salvar alterações"}</button>
               </div>

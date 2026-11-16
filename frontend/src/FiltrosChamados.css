@@ -7,3 +7,7 @@
 .syn-filtros-campos :is(select,input,button):focus-visible { outline: 2px solid #087f8c; outline-offset: 2px; }
 .syn-filtros-contagem { margin: 12px 0 0; font-size: 13px; color: #456377; }
 .syn-filtros-erro { margin: 10px 0 0; color: #a12235; font-size: 13px; }
+
+
+/* Padronização visual — filtros de chamados */
+.syn-filtros { background: #ffffff; border: 1px solid #dbe5ed; border-radius: 12px; color: #0d2943; }

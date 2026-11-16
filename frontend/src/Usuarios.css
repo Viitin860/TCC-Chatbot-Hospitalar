@@ -263,3 +263,40 @@
     animation: none;
   }
 }
+
+
+/* Padronização visual — gerenciamento de usuários */
+.usuarios-pagina { width: min(1200px, calc(100% - 32px)); margin: 24px auto 36px; }
+.usuarios-titulo h2 { color: #0d2943; }
+.usuarios-cartao { background: #ffffff; border: 1px solid #dbe5ed; border-radius: 14px; box-shadow: 0 4px 18px #0d29430d; }
+.usuarios-tabela th { background: #edf4f7; color: #0d2943; }
+
+/* Card principal unificado para as telas administrativas. */
+.usuarios-pagina {
+  width: min(1200px, calc(100% - 32px));
+  margin: 24px auto 36px;
+  padding: 25px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #e3ebf0;
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(13,41,67,.08);
+  color: #0d2943;
+}
+@media (max-width: 640px) { .usuarios-pagina { padding: 16px; } }
+
+
+/* Janela de edição: separação visual entre ações da conta e do formulário. */
+.usuarios-edicao-conta { grid-column: 1 / -1; display: grid; gap: 14px; border-top: 1px solid #d5e5ec; padding-top: 16px; }
+.usuarios-edicao-situacao { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.usuarios-edicao-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; }
+.usuarios-edicao-badge-ativo { color: #166534; background: #dcfce7; }
+.usuarios-edicao-badge-inativo { color: #991b1b; background: #fee2e2; }
+.usuarios-edicao-acoes-conta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.usuarios-pagina .usuarios-edicao-excluir { background: #a12735; color: white; }
+.usuarios-pagina .usuarios-edicao-excluir:hover:not(:disabled) { background: #881e2b; }
+.usuarios-edicao-rodape { grid-column: 1 / -1; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding-top: 16px; border-top: 1px solid #d5e5ec; }
+@media (max-width: 480px) { .usuarios-edicao-acoes-conta button, .usuarios-edicao-rodape button { flex: 1 1 auto; } }
+
+/* Orientação sobre a senha exibida abaixo do campo, sem cortar o texto. */
+.usuarios-ajuda-senha { display: block; color: #64748b; font-size: 12px; font-weight: 400; line-height: 1.4; }

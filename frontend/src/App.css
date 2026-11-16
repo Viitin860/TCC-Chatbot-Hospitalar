@@ -297,3 +297,30 @@ overscroll-behavior-y: contain;
   .app-login .login-area { padding: 20px 16px; }
   .app-login .login-cartao { padding: 24px 20px; }
 }
+
+/* Ajuste final 1 — amplia a leitura das respostas no chatbot, sem alterar outras telas. */
+@media (min-width: 641px) {
+  .app-chatbot .chat { width: min(1200px, calc(100% - 32px)); }
+  .app-chatbot .mensagem-linha .mensagem { max-width: min(88%, 1000px); }
+  .app-chatbot .mensagem-conteudo { font-size: 15px; line-height: 1.75; }
+}
+
+/* Padronização global: navegação com dimensões fixas em todas as páginas. */
+.app .navegacao { padding: 17px 16px 7px; gap: 10px; box-sizing: border-box; }
+.app .navegacao button, .app.app-chatbot .navegacao button {
+  min-height: 42px; padding: 10px 18px; gap: 9px; font-size: 14px;
+  line-height: 20px; box-sizing: border-box; flex-shrink: 0;
+}
+.app.app-chatbot .cabecalho { padding: 18px clamp(16px, 4vw, 48px); gap: 18px; }
+.app.app-chatbot .logo { width: 54px; height: 54px; border-radius: 14px; }
+.app.app-chatbot .cabecalho h1 { font-size: clamp(21px, 2.2vw, 25px); }
+.app.app-chatbot .cabecalho p { margin-top: 4px; font-size: 13px; }
+.app.app-chatbot .cabecalho-conta { gap: 14px; }
+.app.app-chatbot .usuario-avatar { width: 36px; height: 36px; }
+.app.app-chatbot .botao-sair { padding: 10px 14px; }
+@media (max-width: 640px) {
+  .app .navegacao, .app.app-chatbot .navegacao { padding: 13px 12px; gap: 8px; }
+  .app .navegacao button, .app.app-chatbot .navegacao button { min-height: 40px; padding: 10px 12px; font-size: 13px; flex: 1 1 auto; }
+  .app.app-chatbot .cabecalho { padding: 15px 16px; }
+  .app.app-chatbot .cabecalho-conta { gap: 14px; }
+}
