@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import "./Usuarios.css";
+import ModalConfirmacao from "./ModalConfirmacao";
 
 const API = "http://localhost:5000";
 const PERFIS = ["colaborador", "ti", "administrador"];
@@ -34,6 +35,7 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [editando, setEditando] = useState(null);
+  const [confirmacao, setConfirmacao] = useState(null);
   const [formEdicao, setFormEdicao] = useState({ nome: "", email: "", perfil: "colaborador", senha: "" });
 
   const [toast, setToast] = useState(null);
@@ -148,45 +150,19 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
     }
   }
 
-  async function alterar(usuario, alteracao) {
-    if (salvando) return;
-
-    const desativando = alteracao.ativo === false;
-
-    if (
-      desativando &&
-      !window.confirm(`Desativar a conta de ${usuario.nome}?`)
-    ) {
-      return;
-    }
-
-    setSalvando(true);
-
-    try {
-      const dados = await consultarAPI(
-        `/usuarios/${usuario.id}`,
-        "PATCH",
-        alteracao
-      );
-
-      setUsuarios((anteriores) =>
-        anteriores.map((item) =>
-          item.id === usuario.id ? dados.usuario : item
-        )
-      );
-
-      mostrarToast("Usuário atualizado com sucesso.");
-    } catch (falha) {
-      tratarErro(falha);
-    } finally {
-      setSalvando(false);
-    }
-  }
-
-  async function alternarAtivoEdicao() {
+  async function alternarAtivoEdicao(confirmado = false) {
     if (!editando || salvando) return;
     const novoAtivo = !Boolean(editando.ativo);
-    if (!novoAtivo && !window.confirm(`Desativar a conta de ${editando.nome}?`)) return;
+    if (!novoAtivo && !confirmado) {
+      setConfirmacao({
+        tipo: "desativar", id: editando.id,
+        titulo: "Confirmar desativação de conta",
+        mensagem: "Este usuário perderá o acesso ao Synapstria até que sua conta seja reativada.",
+        detalhes: [{ rotulo: "Usuário", valor: editando.nome }],
+        textoConfirmar: "Desativar conta"
+      });
+      return;
+    }
     setSalvando(true);
     try {
       const dados = await consultarAPI(`/usuarios/${editando.id}`, "PATCH", { ativo: novoAtivo });
@@ -198,13 +174,22 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
     finally { setSalvando(false); }
   }
 
-  async function excluirEdicao() {
+  async function excluirEdicao(confirmado = false) {
     if (!editando || salvando) return;
     if (editando.id === usuarioAtual?.id) {
       mostrarToast("Não é permitido excluir sua própria conta.", "erro");
       return;
     }
-    if (!window.confirm(`Excluir logicamente a conta de ${editando.nome}?\n\nA conta perderá acesso e sairá da lista. Os chamados e atendimentos serão preservados.`)) return;
+    if (!confirmado) {
+      setConfirmacao({
+        tipo: "excluir", id: editando.id,
+        titulo: "Confirmar exclusão de usuário",
+        mensagem: "A conta perderá acesso e deixará de aparecer na lista. Os chamados e atendimentos continuarão preservados.",
+        detalhes: [{ rotulo: "Usuário", valor: editando.nome }],
+        textoConfirmar: "Excluir usuário"
+      });
+      return;
+    }
     setSalvando(true);
     try {
       await consultarAPI(`/usuarios/${editando.id}`, "DELETE");
@@ -213,6 +198,14 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
       mostrarToast("Usuário excluído logicamente. Histórico preservado.");
     } catch (falha) { tratarErro(falha); }
     finally { setSalvando(false); }
+  }
+
+  function confirmarAcaoUsuario() {
+    if (!confirmacao || salvando || !editando || confirmacao.id !== editando.id) return;
+    const tipo = confirmacao.tipo;
+    setConfirmacao(null);
+    if (tipo === "desativar") void alternarAtivoEdicao(true);
+    if (tipo === "excluir") void excluirEdicao(true);
   }
 
   function abrirEdicao(usuario) {
@@ -424,6 +417,11 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
           </div>
         )}
       </section>
+      <ModalConfirmacao
+        configuracao={confirmacao}
+        aoFechar={() => { if (!salvando) setConfirmacao(null); }}
+        aoConfirmar={confirmarAcaoUsuario}
+      />
       {editando && (
         <div role="presentation" style={{ position: "fixed", inset: 0, background: "rgba(12, 31, 44, .65)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
           <section role="dialog" aria-modal="true" aria-labelledby="titulo-editar-usuario" style={{ background: "white", color: "#203643", borderRadius: 14, padding: 24, width: "100%", maxWidth: 480, maxHeight: "90vh", overflowY: "auto", boxShadow: "0 16px 50px rgba(0,0,0,.2)" }}>
@@ -440,9 +438,9 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
                 <strong>Situação: {editando.ativo ? "Ativo" : "Inativo"}</strong>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                   <button type="button" className="usuarios-botao-secundario" disabled={salvando}
-                    onClick={alternarAtivoEdicao}>{editando.ativo ? "Desativar conta" : "Ativar conta"}</button>
+                    onClick={() => alternarAtivoEdicao()}>{editando.ativo ? "Desativar conta" : "Ativar conta"}</button>
                   <button type="button" disabled={salvando || editando.id === usuarioAtual?.id}
-                    onClick={excluirEdicao}
+                    onClick={() => excluirEdicao()}
                     style={{ background: "#a12735", color: "white", border: 0, borderRadius: 7, padding: "9px 13px", cursor: "pointer" }}>
                     Excluir usuário
                   </button>

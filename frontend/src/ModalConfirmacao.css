@@ -1,0 +1,14 @@
+.syn-modal-fundo { position: fixed; inset: 0; z-index: 9999; background: rgba(9, 32, 52, .62); display: flex; align-items: center; justify-content: center; padding: 18px; }
+.syn-modal { box-sizing: border-box; width: min(100%, 490px); max-height: 90vh; overflow-y: auto; background: #fff; border-radius: 16px; padding: 26px; box-shadow: 0 22px 70px rgba(0,0,0,.24); color: #15344c; }
+.syn-modal-cabecalho { display: flex; align-items: center; gap: 12px; }
+.syn-modal-cabecalho h2 { margin: 0; font-size: 1.25rem; color: #123a5a; flex: 1; }
+.syn-modal-icone { width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center; border-radius: 50%; background: #e2f5f8; color: #087d91; font-weight: 800; font-size: 21px; }
+.syn-modal-fechar { border: 0; background: transparent; font-size: 28px; color: #617486; cursor: pointer; line-height: 1; }
+.syn-modal > p { line-height: 1.55; margin: 18px 0; }
+.syn-modal-detalhes { background: #f0f6f9; border: 1px solid #d8e8ef; border-radius: 10px; padding: 10px 14px; overflow-wrap: anywhere; }
+.syn-modal-detalhes p { margin: 8px 0; line-height: 1.5; }
+.syn-modal-acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+.syn-modal-acoes button { border-radius: 9px; padding: 11px 18px; font-weight: 700; cursor: pointer; }
+.syn-modal-cancelar { background: #fff; border: 1px solid #b9cbd5; color: #28475b; }
+.syn-modal-confirmar { background: #087d91; color: #fff; border: 1px solid #087d91; }
+.syn-modal-acoes button:focus-visible, .syn-modal-fechar:focus-visible { outline: 3px solid #f4b942; outline-offset: 2px; }

@@ -7,6 +7,7 @@ import HistoricoAtendimentos from "./HistoricoAtendimentos";
 import { formatarProtocolo } from "./protocolo";
 import Usuarios from "./Usuarios";
 import Relatorios from "./Relatorios";
+import ModalConfirmacao from "./ModalConfirmacao";
 
 const API = "http://localhost:5000";
 
@@ -75,6 +76,7 @@ function App() {
   const [descricaoInicial, setDescricaoInicial] = useState("");
   const [setorAtendimento, setSetorAtendimento] = useState("");
   const mensagensRef = useRef(null);
+  const [modal, setModal] = useState(null);
 
   useEffect(() => {
     if (pagina !== "chatbot" || !usuario) return;
@@ -145,7 +147,12 @@ function App() {
       setSenha("");
       limparAtendimento();
     } catch (erro) {
-      window.alert(`Não foi possível encerrar a sessão: ${erro.message}`);
+      setModal({
+        titulo: "Não foi possível sair",
+        mensagem: `Não foi possível encerrar a sessão: ${erro.message}`,
+        textoConfirmar: "Entendi",
+        somenteAviso: true
+      });
     } finally {
       setSaindo(false);
     }
@@ -220,15 +227,21 @@ function App() {
     }
   }
 
-  async function finalizarAtendimento(resultado) {
+  async function finalizarAtendimento(resultado, confirmado = false) {
     if (carregando || finalizado || !aguardandoDecisao || atendimentoId === null) return;
 
-    if (resultado === "Encaminhado para TI") {
-      const confirmou = window.confirm(
-        "Deseja abrir um chamado para a equipe de TI?\n\n" +
-          `Setor: ${setorAtendimento}\nProblema: ${descricaoInicial}`
-      );
-      if (!confirmou) return;
+    if (resultado === "Encaminhado para TI" && !confirmado) {
+      setModal({
+        titulo: "Confirmar abertura de chamado",
+        mensagem: "Deseja encaminhar este problema para a equipe de TI?",
+        detalhes: [
+          { rotulo: "Setor", valor: setorAtendimento },
+          { rotulo: "Problema", valor: descricaoInicial }
+        ],
+        textoConfirmar: "Abrir chamado",
+        acao: () => finalizarAtendimento("Encaminhado para TI", true)
+      });
+      return;
     }
 
     setCarregando(true);
@@ -413,6 +426,15 @@ function App() {
         </main>
       )}
       <footer className="rodape">Protótipo acadêmico — Suporte de TI Hospitalar</footer>
+      <ModalConfirmacao
+        configuracao={modal}
+        aoFechar={() => setModal(null)}
+        aoConfirmar={() => {
+          const acao = modal?.acao;
+          setModal(null);
+          if (acao) acao();
+        }}
+      />
     </div>
   );
 }
