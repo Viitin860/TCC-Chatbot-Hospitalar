@@ -1,6 +1,9 @@
+// Pesquisa, ordenação e paginação reutilizáveis nas tabelas do sistema.
+
 import { useEffect, useMemo, useState } from "react";
 import "./TabelaNavegacao.css";
 
+// Padroniza texto para permitir busca sem diferenças de acentos.
 function normalizar(valor) {
   return String(valor ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
 }
@@ -29,6 +32,7 @@ export function useTabelaNavegacao(registros, { pesquisar, ordenar, chaveFiltros
   };
 }
 
+// Renderiza os controles de pesquisa, ordenação e navegação.
 export default function TabelaNavegacao({ tabela, tipo = "data", rotulo = "registros" }) {
   const { busca, setBusca, ordem, setOrdem, porPagina, setPorPagina, pagina, setPagina, totalPaginas, encontrados } = tabela;
   return (

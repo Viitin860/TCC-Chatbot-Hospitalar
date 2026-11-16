@@ -34,10 +34,12 @@ TEAL = colors.HexColor("#078996")
 PALE = colors.HexColor("#E9F3F6")
 
 
+# Prepara textos para apresentação segura no documento PDF.
 def txt(valor):
     return escape(str(valor) if valor is not None and str(valor).strip() else "Não informado")
 
 
+# Formata datas para exibição no relatório.
 def data(valor):
     if not valor:
         return "Não informada"
@@ -47,6 +49,7 @@ def data(valor):
         return str(valor)
 
 
+# Monta o PDF de acordo com o tipo e o intervalo solicitados.
 def gerar_relatorio(tipo, chamados, atendimentos, inicio, fim):
     """Gera PDF em memória com registros previamente filtrados pelo período."""
     titulos = {"chamados": "Relatório de Chamados", "ia": "Relatório de Atendimentos da IA", "geral": "Relatório Geral"}
@@ -73,6 +76,7 @@ def gerar_relatorio(tipo, chamados, atendimentos, inicio, fim):
              Paragraph("Período: " + periodo, styles["SSub"]),
              Paragraph("Emitido em: " + datetime.now().strftime("%d/%m/%Y às %H:%M") + "  •  Dados de todos os usuários", styles["SSub"])]
 
+    # Constrói uma linha da tabela apresentada no relatório.
     def linha(rotulos, registros, larguras):
         tabela = Table([[Paragraph(txt(c), styles["SHead"]) for c in rotulos]] +
                        [[Paragraph(txt(c), styles["SCell"]) for c in r] for r in registros],
@@ -110,6 +114,7 @@ def gerar_relatorio(tipo, chamados, atendimentos, inicio, fim):
         story.append(Spacer(1, 12*mm))
         story.append(Paragraph("Observação: chamados e atendimentos são registros distintos. Chamados antigos ou criados diretamente podem não ter atendimento associado.", styles["SBody"]))
 
+    # Insere informações de rodapé nas páginas do PDF.
     def rodape(canvas, documento):
         canvas.setFont(FONT, 8)
         canvas.setFillColor(NAVY)

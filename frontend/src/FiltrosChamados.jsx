@@ -1,3 +1,5 @@
+// Filtros reutilizáveis para pesquisar chamados por período e situação.
+
 import "./FiltrosChamados.css";
 
 // As datas do SQLite são locais, no formato AAAA-MM-DD HH:MM:SS.
@@ -13,6 +15,7 @@ export function aplicarFiltros(chamados, filtros) {
   });
 }
 
+// Apresenta os campos de filtragem e comunica as alterações.
 export default function FiltrosChamados({ filtros, aoAlterar, total, exibidos }) {
   const atualizar = (campo, valor) => aoAlterar((anterior) => ({ ...anterior, [campo]: valor }));
   const intervaloInvalido = Boolean(filtros.inicio && filtros.fim && filtros.inicio > filtros.fim);

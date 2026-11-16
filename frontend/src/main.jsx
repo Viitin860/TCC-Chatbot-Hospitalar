@@ -1,3 +1,5 @@
+// Ponto de entrada do React: montagem da aplicação na página.
+
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

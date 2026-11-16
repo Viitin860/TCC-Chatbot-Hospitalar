@@ -1,3 +1,5 @@
+// Componente principal: sessão, navegação, chatbot e abertura de chamados.
+
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import "./App.css";
@@ -11,6 +13,7 @@ import ModalConfirmacao from "./ModalConfirmacao";
 
 const API = "http://localhost:5000";
 
+// Cria a mensagem de boas-vindas apresentada no início da conversa.
 function mensagemInicial() {
   return {
     id: crypto.randomUUID(),
@@ -21,6 +24,7 @@ function mensagemInicial() {
   };
 }
 
+// Centraliza as chamadas HTTP e o tratamento de erros da API.
 async function requisicaoAPI(caminho, { method = "GET", corpo } = {}) {
   const resposta = await fetch(`${API}${caminho}`, {
     method,
@@ -38,6 +42,7 @@ async function requisicaoAPI(caminho, { method = "GET", corpo } = {}) {
   return dados;
 }
 
+// Renderiza os ícones vetoriais utilizados na interface.
 function Icone({ tipo, tamanho = 20 }) {
   const caminhos = {
     cerebro: <><path d="M12 18V5a3 3 0 0 0-5.8-1.1A4 4 0 0 0 4 10a4 4 0 0 0 1 7.4A3.5 3.5 0 0 0 12 18Z"/><path d="M12 18V5a3 3 0 0 1 5.8-1.1A4 4 0 0 1 20 10a4 4 0 0 1-1 7.4A3.5 3.5 0 0 1 12 18Z"/><path d="M8 8l2 2-2 2M16 8l-2 2 2 2M12 13h-2M12 13h2"/></>,
@@ -53,10 +58,12 @@ function Icone({ tipo, tamanho = 20 }) {
   return <svg aria-hidden="true" width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{caminhos[tipo]}</svg>;
 }
 
+// Exibe a identidade visual e o nome do sistema.
 function MarcaSynapstria() {
   return <div className="marca-synapstria"><div className="logo"><Icone tipo="cerebro" tamanho={29} /></div><div className="marca-textos"><h1>Synapstria</h1><p>Sistema Inteligente de Suporte Hospitalar</p></div></div>;
 }
 
+// Coordena a sessão, a navegação e o fluxo do chatbot.
 function App() {
   const [usuario, setUsuario] = useState(null);
   const [verificandoSessao, setVerificandoSessao] = useState(true);
@@ -105,6 +112,7 @@ function App() {
     return () => { ativo = false; };
   }, []);
 
+  // Reinicia o estado local da conversa e do atendimento.
   function limparAtendimento() {
     setPagina("chatbot");
     setMensagens([mensagemInicial()]);
@@ -158,6 +166,7 @@ function App() {
     }
   }
 
+  // Acrescenta uma mensagem ao histórico exibido no chat.
   function adicionarMensagem(autor, texto) {
     setMensagens((anteriores) => [
       ...anteriores,
@@ -284,6 +293,7 @@ function App() {
     }
   }
 
+  // Inicia um novo fluxo de conversa com a IA.
   function novoAtendimento() {
     if (carregando || !finalizado) return;
     setMensagens([{

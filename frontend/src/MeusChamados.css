@@ -1,4 +1,6 @@
-/* Implementação 6/12: painel de consulta do colaborador */
+/* Synapstria — Indicadores e visualização dos chamados do colaborador. */
+
+/* Painel do colaborador: consulta dos chamados registrados. */
 .meus-chamados { width: min(1200px, calc(100% - 32px)); margin: 24px auto; flex: 1; }
 .meus-chamados-cabecalho { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
 .meus-chamados h2 { margin:0 0 7px; color:#153b55; }
@@ -22,7 +24,7 @@
 .meus-chamados-vazio { padding:24px; background:#fff; border-radius:12px; border:1px solid #e2e8f0; }
 @media(max-width:600px) { .meus-chamados-indicadores { gap:8px; } .meus-chamados-indicadores div { padding:12px; } .meus-chamados-indicadores span { font-size:11px; } }
 
-/* Correção 6/12: observações visíveis e destino da rolagem */
+/* Detalhes do chamado: observações e área de rolagem. */
 .meus-chamados-detalhe { scroll-margin-top: 20px; }
 .meus-chamados-observacoes { margin: 16px 0; padding: 14px 16px; background: #f1f7fa; border-left: 3px solid #087f8c; border-radius: 8px; }
 .meus-chamados-observacoes p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

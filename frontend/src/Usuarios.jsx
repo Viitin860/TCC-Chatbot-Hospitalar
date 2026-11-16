@@ -1,3 +1,5 @@
+// Administração de contas: cadastro, edição, desativação e exclusão lógica.
+
 import TabelaNavegacao, { useTabelaNavegacao } from "./TabelaNavegacao";
 
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +9,7 @@ import ModalConfirmacao from "./ModalConfirmacao";
 const API = "http://localhost:5000";
 const PERFIS = ["colaborador", "ti", "administrador"];
 
+// Centraliza as requisições e mensagens de erro da administração.
 async function consultarAPI(caminho, metodo = "GET", corpo) {
   const resposta = await fetch(`${API}${caminho}`, {
     method: metodo,
@@ -38,6 +41,7 @@ const ordenarUsuario = (a, b, ordem) => {
   return (ordem === "antigos" ? 1 : -1) * (Number(a.id) - Number(b.id));
 };
 
+// Controla a listagem, os formulários e as ações sobre usuários.
 export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
   const [usuarios, setUsuarios] = useState([]);
   const tabela = useTabelaNavegacao(usuarios, { pesquisar: pesquisarUsuario, ordenar: ordenarUsuario });
@@ -57,11 +61,13 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
     perfil: "colaborador",
   });
 
+  // Remove a notificação temporária da tela.
   function fecharToast() {
     clearTimeout(temporizadorToast.current);
     setToast(null);
   }
 
+  // Exibe uma notificação de sucesso ou erro.
   function mostrarToast(mensagem, tipo = "sucesso") {
     clearTimeout(temporizadorToast.current);
 
@@ -76,6 +82,7 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
     }, 5000);
   }
 
+  // Trata erros de operação e possíveis problemas de sessão.
   function tratarErro(falha) {
     if (falha.status === 401) {
       aoExpirarSessao?.();
@@ -209,6 +216,7 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
     finally { setSalvando(false); }
   }
 
+  // Executa a ação confirmada no modal.
   function confirmarAcaoUsuario() {
     if (!confirmacao || salvando || !editando || confirmacao.id !== editando.id) return;
     const tipo = confirmacao.tipo;
@@ -217,6 +225,7 @@ export default function Usuarios({ usuarioAtual, aoExpirarSessao }) {
     if (tipo === "excluir") void excluirEdicao(true);
   }
 
+  // Preenche o formulário para editar o usuário selecionado.
   function abrirEdicao(usuario) {
     setFormEdicao({ nome: usuario.nome, email: usuario.email, perfil: usuario.perfil, senha: "" });
     setEditando(usuario);

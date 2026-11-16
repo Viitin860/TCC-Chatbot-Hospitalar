@@ -1,3 +1,5 @@
+// Área do colaborador: consulta e acompanhamento dos próprios chamados.
+
 import TabelaNavegacao, { useTabelaNavegacao } from "./TabelaNavegacao";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatarProtocolo } from "./protocolo";
@@ -6,6 +8,7 @@ import "./MeusChamados.css";
 
 const API = "http://localhost:5000";
 
+// Formata as datas dos chamados sem alterar o fuso armazenado.
 function formatarData(valor) {
   if (!valor || typeof valor !== "string") return "Não informada";
   // O SQLite armazena data e hora local sem fuso; não converter para UTC.
@@ -19,6 +22,7 @@ function formatarData(valor) {
 const pesquisarChamado = (c) => [formatarProtocolo(c.id), c.colaborador, c.setor, c.descricao, c.categoria, c.prioridade, c.status];
 const ordenarChamado = (a, b, ordem) => (ordem === "antigos" ? 1 : -1) * (Number(a.id) - Number(b.id));
 
+// Exibe os chamados pertencentes ao colaborador autenticado.
 export default function MeusChamados() {
   const [chamados, setChamados] = useState([]);
   const [carregando, setCarregando] = useState(true);

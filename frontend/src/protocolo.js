@@ -1,3 +1,5 @@
+// Conversão do identificador numérico do chamado em protocolo legível.
+
 // Formata o ID do chamado sem alterar o identificador armazenado no banco.
 // 1 -> AA0001; 9999 -> AA9999; 10000 -> AB0000.
 export function formatarProtocolo(id) {

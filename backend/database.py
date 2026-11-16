@@ -1,3 +1,4 @@
+"""Inicialização e evolução do banco SQLite, preservando registros existentes."""
 
 import sqlite3
 from pathlib import Path
@@ -6,6 +7,7 @@ from pathlib import Path
 CAMINHO_BANCO = Path(__file__).resolve().parent / "hospital.db"
 
 
+# Abre uma conexão SQLite com a configuração usada pela aplicação.
 def conectar():
     conexao = sqlite3.connect(CAMINHO_BANCO)
     conexao.row_factory = sqlite3.Row
@@ -13,6 +15,7 @@ def conectar():
     return conexao
 
 
+# Cria tabelas e aplica ajustes aditivos sem apagar os dados existentes.
 def inicializar_banco():
     with conectar() as conexao:
 
@@ -43,7 +46,7 @@ def inicializar_banco():
         if "origem_classificacao" not in colunas:
             conexao.execute("ALTER TABLE chamados ADD COLUMN origem_classificacao TEXT")
 
-        # Implementacao 5/11: autoria dos chamados existentes e futuros.
+        # Vínculo de autoria para chamados novos e registros anteriores.
         if "usuario_id" not in colunas:
             conexao.execute("ALTER TABLE chamados ADD COLUMN usuario_id INTEGER")
 
@@ -104,7 +107,7 @@ def inicializar_banco():
             ON interacoes(atendimento_id)
         """)
 
-        # Usuarios ficticios para autenticacao do prototipo
+        # Estrutura de autenticação utilizada pelo protótipo
        
         # Usuarios para autenticacao do Synapstria
         conexao.execute("""

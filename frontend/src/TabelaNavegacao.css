@@ -1,3 +1,5 @@
+/* Synapstria — Campos de pesquisa, seleção de ordenação e paginação. */
+
 .syn-tabela-controles{margin:16px 0;padding:14px;border:1px solid #dbe7e7;border-radius:12px;background:#f8fbfb;color:#233b43}.syn-tabela-campos{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.syn-tabela-campos label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;flex:1 1 180px}.syn-tabela-campos input,.syn-tabela-campos select{width:100%;min-height:38px;border:1px solid #b9ced0;border-radius:8px;padding:7px 10px;background:#fff;color:#233b43;font:inherit}.syn-tabela-rodape{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:13px}.syn-tabela-paginas{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.syn-tabela-paginas button{border:1px solid #b9ced0;border-radius:7px;background:#fff;color:#24565c;padding:7px 10px;cursor:pointer}.syn-tabela-paginas button:disabled{opacity:.45;cursor:not-allowed}.syn-tabela-paginas button:not(:disabled):hover{background:#e8f4f3}.syn-tabela-paginas span{min-width:48px;text-align:center;font-weight:600}
 
 

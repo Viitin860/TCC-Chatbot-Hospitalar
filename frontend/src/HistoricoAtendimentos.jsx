@@ -1,3 +1,5 @@
+// Painel IA: consulta do histórico de atendimentos e indicadores de resultado.
+
 import TabelaNavegacao, { useTabelaNavegacao } from "./TabelaNavegacao";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
@@ -6,12 +8,14 @@ import "./HistoricoAtendimentos.css";
 
 const API = "http://localhost:5000";
 
+// Formata a data local do atendimento para apresentação.
 function formatarData(valor) {
   if (!valor) return "Não informada";
   const p = String(valor).match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
   return p ? `${p[3]}/${p[2]}/${p[1]}${p[4] ? ` às ${p[4]}:${p[5]}` : ""}` : String(valor);
 }
 
+// Obtém o identificador exibido para o atendimento.
 function protocolo(item) {
   return item.resultado === "Resolvido pela IA"
     ? `IA${String(item.id).padStart(4, "0")}`
@@ -26,6 +30,7 @@ const ordenarAtendimento = (a, b, ordem) => {
   return ordem === "antigos" ? resultado : -resultado;
 };
 
+// Apresenta os indicadores e registros de atendimentos da IA.
 export default function HistoricoAtendimentos() {
   const [itens, setItens] = useState([]);
   const [dataInicial, setDataInicial] = useState("");

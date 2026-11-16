@@ -1,6 +1,9 @@
+// Modal reutilizável para confirmação de ações importantes.
+
 import { useEffect, useRef } from "react";
 import "./ModalConfirmacao.css";
 
+// Exibe a confirmação e trata as ações de cancelar ou prosseguir.
 export default function ModalConfirmacao({ configuracao, aoFechar, aoConfirmar }) {
   const botaoPrincipal = useRef(null);
 

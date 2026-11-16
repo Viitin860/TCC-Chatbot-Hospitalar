@@ -1,3 +1,5 @@
+/* Synapstria — Estrutura geral, cabeçalho, navegação, login e área de conversa. */
+
 /* Synapstria — identidade visual: azul-marinho, turquesa e branco */
 
 * { box-sizing: border-box; }
@@ -83,7 +85,7 @@ body { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) { .digitando { animation: none; } .navegacao button, .botao-sair { transition: none; } }
 
-/* Etapa 8.4 — chat com identidade visual aprimorada */
+/* Identidade visual do chatbot: cores e organização dos elementos. */
 .chat { min-height: 560px; max-height: min(780px, calc(100vh - 190px)); }
 .chat-topo { display:flex; align-items:center; gap:12px; padding:18px 22px; border-bottom:1px solid #e4edf2; background:linear-gradient(110deg,#f7fbfd,#fff); }
 .chat-topo-icone { display:grid; place-items:center; flex-shrink:0; width:43px; height:43px; border-radius:13px; background:#e1f5f6; color:#087f8c; }
@@ -140,7 +142,7 @@ body { margin: 0; }
 
 @media (prefers-reduced-motion:reduce) { .digitando-indicador i { animation:none; } .mensagens { scroll-behavior:auto; } }
 
-/* Etapa 8.5 — chat com altura controlada e rolagem interna isolada */
+/* Área de conversa: altura disponível e rolagem independente. */
 .app.app-chatbot {
 
 height: 100dvh;
@@ -194,7 +196,7 @@ background: #e8f1f5;
 }
 
 
-/* Etapa 8.6 — mais espaço útil para leitura no chatbot */
+/* Área de conversa: espaço para leitura de respostas longas. */
 /* Os ajustes abaixo são restritos à página do chatbot. */
 .app.app-chatbot .cabecalho {
 
@@ -263,7 +265,7 @@ overscroll-behavior-y: contain;
 .app-chatbot .formulario { padding: 8px 12px 4px; }
 }
 
-/* Implementação 1/11 — apenas tela de login */
+/* Tela de login: campos, mensagens e organização visual. */
 .app-login .login-area {
   flex: 1;
   display: flex;
@@ -298,7 +300,7 @@ overscroll-behavior-y: contain;
   .app-login .login-cartao { padding: 24px 20px; }
 }
 
-/* Ajuste final 1 — amplia a leitura das respostas no chatbot, sem alterar outras telas. */
+/* Chatbot: largura ampliada para facilitar a leitura das respostas. */
 @media (min-width: 641px) {
   .app-chatbot .chat { width: min(1200px, calc(100% - 32px)); }
   .app-chatbot .mensagem-linha .mensagem { max-width: min(88%, 1000px); }

@@ -1,3 +1,5 @@
+/* Synapstria — Layout dos filtros de data e situação dos chamados. */
+
 .syn-filtros { margin: 18px 0; padding: 17px; background: #f5fafc; border: 1px solid #d4e5ed; border-radius: 12px; color: #173b52; }
 .syn-filtros-campos { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .syn-filtros-campos label { display: flex; flex: 1 1 160px; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; }

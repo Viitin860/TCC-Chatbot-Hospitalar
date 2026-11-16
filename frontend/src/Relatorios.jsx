@@ -1,6 +1,9 @@
+// Página que reúne as opções de geração de relatórios.
+
 import "./Relatorios.css";
 import BotoesRelatorios from "./BotoesRelatorios";
 
+// Organiza o acesso aos relatórios na interface.
 export default function Relatorios() {
   return (
     <main aria-label="Relatórios" className="syn-relatorios-pagina">

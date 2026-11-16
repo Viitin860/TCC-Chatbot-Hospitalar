@@ -1,3 +1,5 @@
+/* Synapstria — Tabela, indicadores, detalhes e ações do painel de TI. */
+
 .painel-ti {
   width: min(1200px, 96%);
   margin: 30px auto;
@@ -191,7 +193,7 @@
   .painel-toast { animation: none; }
 }
 
-/* Implementação 2/11 — descrição resumida na tabela */
+/* Tabela de chamados: resumo da descrição para leitura rápida. */
 .tabela-chamados .descricao-resumida {
   display: -webkit-box;
   -webkit-box-orient: vertical;

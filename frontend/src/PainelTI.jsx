@@ -1,3 +1,5 @@
+// Painel da equipe de TI: consulta, filtros e atualização de chamados.
+
 import TabelaNavegacao, { useTabelaNavegacao } from "./TabelaNavegacao";
 import { useEffect, useRef, useState } from "react";
 import "./PainelTI.css";
@@ -10,6 +12,7 @@ const API = "http://localhost:5000";
 const pesquisarChamado = (c) => [formatarProtocolo(c.id), c.colaborador, c.setor, c.descricao, c.categoria, c.prioridade, c.status];
 const ordenarChamado = (a, b, ordem) => (ordem === "antigos" ? 1 : -1) * (Number(a.id) - Number(b.id));
 
+// Gerencia a listagem e a atualização de chamados pela equipe de TI.
 function PainelTI() {
   const [chamados, setChamados] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -28,12 +31,14 @@ function PainelTI() {
   const proximaRolagem = useRef(0);
   const [solicitacaoRolagem, setSolicitacaoRolagem] = useState(0);
 
+  // Mostra o resultado de uma operação ao usuário.
   function mostrarToast(mensagem, tipo = "sucesso") {
     clearTimeout(temporizadorToast.current);
     setToast({ id: Date.now(), mensagem, tipo });
     temporizadorToast.current = setTimeout(() => setToast(null), 5000);
   }
 
+  // Fecha a notificação exibida.
   function fecharToast() {
     clearTimeout(temporizadorToast.current);
     setToast(null);
@@ -60,6 +65,7 @@ function PainelTI() {
     return () => window.cancelAnimationFrame(animacao);
   }, [solicitacaoRolagem, chamadoSelecionado?.id]);
 
+  // Apresenta data e hora em formato legível.
   function formatarData(data) {
     if (!data) return "Não informada";
     const partes = String(data).match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
@@ -106,6 +112,7 @@ function PainelTI() {
     carregarChamados();
   }, []);
 
+  // Abre os detalhes do chamado selecionado para gerenciamento.
   function gerenciarChamado(chamado) {
     if (salvando) return;
     setChamadoSelecionado(chamado);
@@ -115,6 +122,7 @@ function PainelTI() {
     setSolicitacaoRolagem(proximaRolagem.current);
   }
 
+  // Descarta a edição atual e retorna à listagem.
   function cancelarEdicao() {
     if (salvando) return;
     setChamadoSelecionado(null);

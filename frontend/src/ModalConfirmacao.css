@@ -1,3 +1,5 @@
+/* Synapstria — Apresentação do modal de confirmação reutilizável. */
+
 .syn-modal-fundo { position: fixed; inset: 0; z-index: 9999; background: rgba(9, 32, 52, .62); display: flex; align-items: center; justify-content: center; padding: 18px; }
 .syn-modal { box-sizing: border-box; width: min(100%, 490px); max-height: 90vh; overflow-y: auto; background: #fff; border-radius: 16px; padding: 26px; box-shadow: 0 22px 70px rgba(0,0,0,.24); color: #15344c; }
 .syn-modal-cabecalho { display: flex; align-items: center; gap: 12px; }

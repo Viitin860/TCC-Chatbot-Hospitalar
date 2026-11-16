@@ -9,11 +9,13 @@ CATEGORIAS = ("Sistemas", "Redes", "Impressoras", "Hardware", "Acessos", "Outros
 PRIORIDADES = ("Baixa", "Normal", "Alta", "Crítica")
 
 
+# Remove diferenças de caixa e acentuação para comparar termos.
 def normalizar(texto):
     return "".join(c for c in unicodedata.normalize("NFD", (texto or "").lower())
                    if unicodedata.category(c) != "Mn")
 
 
+# Aplica regras locais quando a classificação pela IA não está disponível.
 def contingencia(descricao):
     """Nao recusa casos ambiguos. Bloqueia apenas demandas inequivocamente nao-TI."""
     texto = normalizar(descricao)
@@ -41,6 +43,7 @@ def contingencia(descricao):
             "origem_classificacao": "Contingência"}
 
 
+# Classifica categoria, prioridade e pertinência à TI usando o Gemini.
 def classificar_chamado(descricao, cliente=None, modelo=None):
     if cliente is None or not modelo:
         return contingencia(descricao)

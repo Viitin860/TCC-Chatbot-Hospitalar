@@ -1,3 +1,5 @@
+// Ações para solicitar e baixar relatórios PDF disponibilizados pela API.
+
 import { useState } from "react";
 
 const API = "http://localhost:5000";
@@ -7,6 +9,7 @@ const opcoes = [
   { tipo: "geral", titulo: "Relatório geral", descricao: "Indicadores consolidados de chamados e atendimentos." },
 ];
 
+// Disponibiliza os botões para geração e download de relatórios.
 export default function BotoesRelatorios() {
   const [inicio, setInicio] = useState("");
   const [fim, setFim] = useState("");

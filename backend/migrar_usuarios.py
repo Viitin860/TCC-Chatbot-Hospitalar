@@ -1,8 +1,11 @@
+"""Migração auxiliar dos usuários para a estrutura de autenticação do sistema."""
+
 
 import sqlite3
 from database import conectar
 
 
+# Adapta os usuários existentes à estrutura de autenticação.
 def migrar_usuarios():
     conexao = conectar()
 

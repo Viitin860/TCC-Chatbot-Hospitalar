@@ -1,3 +1,5 @@
+"""Utilitário de linha de comando para cadastrar usuários com senha protegida por hash."""
+
 import sqlite3
 from getpass import getpass
 
@@ -9,6 +11,7 @@ from database import conectar, inicializar_banco
 PERFIS_PERMITIDOS = ("colaborador", "ti", "administrador")
 
 
+# Solicita os dados, valida o perfil e grava a senha como hash.
 def cadastrar_usuario():
     print("\n=== Synapstria - Cadastro de usuario ===")
 

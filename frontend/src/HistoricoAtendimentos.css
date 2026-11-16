@@ -1,3 +1,5 @@
+/* Synapstria — Indicadores e tabela do histórico de atendimentos da IA. */
+
 .historico-ia { width: min(1200px, 96%); margin: 28px auto; color: #173847; }
 .historico-ia-topo { display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; }
 .historico-ia-topo h2 { margin:0 0 7px; }

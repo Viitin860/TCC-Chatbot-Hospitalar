@@ -1,3 +1,4 @@
+"""API Flask do Synapstria: autenticação, atendimentos com IA, chamados, usuários e relatórios."""
 
 import os
 import sqlite3
@@ -68,6 +69,7 @@ Regras:
 """
 
 
+# Valida e limita o texto recebido antes do processamento.
 def texto_valido(valor, limite):
     return (
         isinstance(valor, str)
@@ -76,6 +78,7 @@ def texto_valido(valor, limite):
     )
 
 
+# Consulta um atendimento pelo identificador informado.
 def buscar_atendimento(conexao, atendimento_id):
     return conexao.execute(
         """
@@ -87,6 +90,7 @@ def buscar_atendimento(conexao, atendimento_id):
     ).fetchone()
 
 
+# Restringe a consulta conforme o perfil e a autoria do atendimento.
 def pode_consultar_atendimento(atendimento, usuario):
     # Colaboradores acessam exclusivamente seus registros. TI/Admin consultam o geral.
     return (usuario["perfil"] in ("ti", "administrador")
@@ -98,6 +102,7 @@ PERFIS = ("colaborador", "ti", "administrador")
 
 
 @app.before_request
+# Verifica a origem de requisições que alteram dados.
 def validar_origem():
     # Evita requisicoes de escrita de outras origens no navegador.
     # Requisicoes sem Origin (como testes locais via PowerShell) sao aceitas.
@@ -110,6 +115,7 @@ def validar_origem():
             return jsonify({"erro": "Origem nao permitida."}), 403
 
 
+# Recupera a conta autenticada e seu perfil atualizado.
 def usuario_atual():
     if hasattr(g, "usuario_carregado"):
         return g.usuario_carregado
@@ -129,6 +135,7 @@ def usuario_atual():
     return g.usuario_carregado
 
 
+# Protege rotas para os perfis de acesso autorizados.
 def exigir_perfis(*perfis):
     def decorador(funcao):
         @wraps(funcao)
@@ -144,6 +151,7 @@ def exigir_perfis(*perfis):
 
 
 @app.route("/sessao", methods=["GET"])
+# Informa ao frontend se existe uma sessão válida.
 def consultar_sessao():
     usuario = usuario_atual()
     if usuario is None:
@@ -152,12 +160,14 @@ def consultar_sessao():
 
 
 @app.route("/logout", methods=["POST"])
+# Encerra a sessão autenticada.
 def logout():
     session.clear()
     return jsonify({"mensagem": "Sessao encerrada."})
 
 
 @app.route("/", methods=["GET"])
+# Disponibiliza a resposta básica de funcionamento da API.
 def inicio():
     return jsonify({
         "mensagem": "API do TCC - Chatbot Hospitalar funcionando!",
@@ -167,6 +177,7 @@ def inicio():
 
 @app.route("/atendimentos", methods=["POST"])
 @exigir_perfis("colaborador", "ti", "administrador")
+# Registra uma nova sessão de atendimento com o assistente.
 def iniciar_atendimento():
     dados = request.get_json(silent=True) or {}
 
@@ -221,6 +232,7 @@ def iniciar_atendimento():
 
 @app.route("/chat", methods=["POST"])
 @exigir_perfis("colaborador", "ti", "administrador")
+# Processa mensagens, consulta o Gemini e registra o histórico do atendimento.
 def chat():
     dados = request.get_json(silent=True) or {}
 
@@ -376,6 +388,7 @@ def chat():
         }), 502
 
 
+# Solicita a classificação da descrição antes de abrir o chamado.
 def triagem_para_chamado(descricao):
     return classificar_chamado(descricao, cliente=cliente, modelo=MODELO)
 
@@ -385,6 +398,7 @@ def triagem_para_chamado(descricao):
     methods=["POST"]
 )
 @exigir_perfis("colaborador", "ti", "administrador")
+# Registra o desfecho do atendimento e trata o encaminhamento.
 def finalizar_atendimento(atendimento_id):
     dados = request.get_json(silent=True) or {}
     resultado = dados.get("resultado")
@@ -507,6 +521,7 @@ def finalizar_atendimento(atendimento_id):
 
 @app.route("/historico-atendimentos", methods=["GET"])
 @exigir_perfis("ti", "administrador")
+# Lista os atendimentos autorizados para o painel de histórico.
 def historico_atendimentos():
     try:
         with conectar() as conexao:
@@ -527,6 +542,7 @@ def historico_atendimentos():
 
 @app.route("/atendimentos/<int:atendimento_id>", methods=["GET"])
 @exigir_perfis("colaborador", "ti", "administrador")
+# Retorna os detalhes de um atendimento específico.
 def consultar_atendimento(atendimento_id):
     with conectar() as conexao:
         atendimento = buscar_atendimento(
@@ -562,6 +578,7 @@ def consultar_atendimento(atendimento_id):
 
 @app.route("/chamados", methods=["POST"])
 @exigir_perfis("colaborador", "ti", "administrador")
+# Valida a solicitação e registra o chamado no banco de dados.
 def criar_chamado():
     dados = request.get_json(silent=True) or {}
 
@@ -631,6 +648,7 @@ def criar_chamado():
 
 @app.route("/meus-chamados", methods=["GET"])
 @exigir_perfis("colaborador", "ti", "administrador")
+# Consulta apenas os chamados associados ao usuário da sessão.
 def listar_meus_chamados():
     # O filtro usa exclusivamente a identidade da sessao, nunca um ID enviado pelo cliente.
     usuario = usuario_atual()
@@ -654,6 +672,7 @@ def listar_meus_chamados():
 
 @app.route("/chamados", methods=["GET"])
 @exigir_perfis("ti", "administrador")
+# Lista chamados para os perfis autorizados.
 def listar_chamados():
     try:
         with conectar() as conexao:
@@ -682,6 +701,7 @@ def listar_chamados():
 
 @app.route("/chamados/<int:chamado_id>", methods=["PATCH"])
 @exigir_perfis("ti", "administrador")
+# Atualiza as informações de atendimento de um chamado.
 def atualizar_chamado(chamado_id):
     dados = request.get_json(silent=True)
 
@@ -761,6 +781,7 @@ def atualizar_chamado(chamado_id):
         }), 500
 
 @app.route("/login", methods=["POST"])
+# Autentica o usuário e cria sua sessão.
 def login():
     dados = request.get_json(silent=True)
 
@@ -837,6 +858,7 @@ def login():
 # Gerenciamento de usuarios: acesso exclusivo do administrador.
 @app.route("/usuarios", methods=["GET"])
 @exigir_perfis("administrador")
+# Lista contas para a administração do sistema.
 def listar_usuarios():
     try:
         with conectar() as conexao:
@@ -859,6 +881,7 @@ def listar_usuarios():
 
 @app.route("/usuarios", methods=["POST"])
 @exigir_perfis("administrador")
+# Valida e cria uma nova conta de usuário.
 def cadastrar_usuario():
     dados = request.get_json(silent=True)
     if not isinstance(dados, dict):
@@ -907,6 +930,7 @@ def cadastrar_usuario():
 
 @app.route("/usuarios/<int:usuario_id>", methods=["PATCH"])
 @exigir_perfis("administrador")
+# Altera dados de uma conta e protege o último administrador ativo.
 def atualizar_usuario(usuario_id):
     dados = request.get_json(silent=True)
     if not isinstance(dados, dict):
@@ -988,6 +1012,7 @@ def atualizar_usuario(usuario_id):
 
 @app.route("/usuarios/<int:usuario_id>", methods=["DELETE"])
 @exigir_perfis("administrador")
+# Exclui logicamente a conta, preservando o histórico vinculado.
 def excluir_usuario(usuario_id):
     # Exclusao logica: mantem id, nome e autoria de chamados/atendimentos.
     # Substitui email por identificador reservado para liberar o endereco original
@@ -1023,9 +1048,10 @@ def excluir_usuario(usuario_id):
         return jsonify({"erro": "Nao foi possivel excluir o usuario."}), 500
 
 
-# Implementacao 9/12: relatorios PDF. Somente TI e Administrador.
+# Relatórios PDF: acesso restrito aos perfis TI e administrador.
 @app.route("/relatorios/<tipo>", methods=["GET"])
 @exigir_perfis("ti", "administrador")
+# Consulta dados e disponibiliza o relatório PDF solicitado.
 def baixar_relatorio(tipo):
     if tipo not in ("chamados", "ia", "geral"):
         return jsonify({"erro": "Tipo de relatorio invalido."}), 404
